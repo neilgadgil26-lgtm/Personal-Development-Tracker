@@ -1,15 +1,40 @@
-// Entry point: loads cached data, starts the router, then (from step 7) Google sign-in and sync.
-import { initRouter } from './core/router.js';
+// Entry point: loads cached data, starts the router, then Google sign-in and sync.
+import { initRouter, refresh, currentRoute } from './core/router.js';
 import { store } from './core/store.js';
-import { initAuth } from './sync/google-auth.js';
-import { startSync, status } from './sync/sync.js';
+import { initAuth, signIn, isConnected, signInError } from './sync/google-auth.js';
+import { startSync, status, onStatusChange, statusState, syncNow } from './sync/sync.js';
+import { toast } from './core/ui.js';
+
+function showStatus() {
+  const el = document.getElementById('sync-status');
+  el.textContent = isConnected() ? status() : 'Saved on this device';
+  el.classList.toggle('action', statusState().state === 'reconnect');
+}
 
 async function boot() {
   store.loadFromCache();      // instant start from localStorage
   initRouter(document.getElementById('app'));
-  document.getElementById('sync-status').textContent = status();
-  await initAuth();           // Google sign-in (personal account) — step 7
-  startSync();                // pull master copy from the Google Doc, push the queue — step 7
+  showStatus();
+  onStatusChange(showStatus);
+
+  // Tapping the status reconnects Google when the hourly sign-in has run out, or syncs now.
+  document.getElementById('sync-status').addEventListener('click', () => {
+    if (!isConnected()) { location.hash = '#/settings'; return; }
+    if (statusState().state === 'reconnect') {
+      signIn().then(() => syncNow()).catch((e) => toast(signInError(e), 4000));
+    } else {
+      syncNow();
+    }
+  });
+
+  // Data merged in from another device: redraw screens that only show data.
+  store.subscribe((_, meta) => {
+    if (meta?.fromSync && ['home', 'history', 'settings'].includes(currentRoute())) refresh();
+  });
+
+  await initAuth();           // Google sign-in (personal account)
+  if (['settings', 'home'].includes(currentRoute())) refresh(); // show Connect once Google has loaded
+  startSync();
   // Service worker (offline support) is switched on in step 9.
 }
 

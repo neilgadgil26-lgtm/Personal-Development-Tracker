@@ -4,6 +4,9 @@
 import { store, freshData } from '../core/store.js';
 import { esc, toast, uid, dayKey } from '../core/ui.js';
 import { EXTRA_CATEGORY_ID } from '../core/defaults.js';
+import { signIn, signOut, isConnected, isReady, signInError } from '../sync/google-auth.js';
+import { syncNow, status as syncStatus, statusState } from '../sync/sync.js';
+import { docUrl, forgetFiles } from '../sync/docs-store.js';
 
 let root = null;
 
@@ -107,14 +110,36 @@ function draw() {
       </div>
     </div>
 
+    <h2>Google (personal account)</h2>
+    <div class="card stack">${googleHtml()}</div>
+
     <h2>Your data</h2>
     <div class="card stack">
-      <p class="muted small">Saved on this device for now. Google sync (your personal account) comes next.</p>
       <button class="btn btn-block" data-act="export">Download a backup</button>
       <label class="btn btn-block">Restore from a backup<input type="file" accept="application/json" id="import" hidden /></label>
       <button class="btn btn-ghost btn-block" data-act="resetsettings">Reset settings to defaults</button>
     </div>
   `;
+}
+
+function googleHtml() {
+  if (!isConnected()) {
+    return `
+      <p>Connect your <strong>personal</strong> Google account to back up everything and sync between your phone and laptop.
+      The app can only see the files it creates there.</p>
+      <button class="btn btn-primary btn-block" data-act="gconnect" ${isReady() ? '' : 'disabled'}>Connect Google</button>
+      ${isReady() ? '' : '<p class="muted small">Google sign-in couldn’t load. Check your connection.</p>'}`;
+  }
+  const files = JSON.parse(localStorage.getItem('pdt.google.files') || 'null');
+  const st = statusState();
+  return `
+    <p><strong>${esc(syncStatus())}</strong></p>
+    ${st.state === 'error' ? `<p class="muted small">${esc(st.lastError)}</p>` : ''}
+    ${st.state === 'reconnect' ? '<button class="btn btn-primary btn-block" data-act="gconnect">Reconnect Google</button>' : '<button class="btn btn-block" data-act="gsync">Sync now</button>'}
+    ${files ? `
+      <a class="btn btn-ghost btn-block" href="${docUrl(files.journal)}" target="_blank" rel="noopener">Open the Journal Doc</a>
+      <a class="btn btn-ghost btn-block" href="${docUrl(files.data)}" target="_blank" rel="noopener">Open the Data Doc</a>` : ''}
+    <button class="btn btn-ghost btn-block" data-act="gdisconnect">Disconnect Google on this device</button>`;
 }
 
 function catOf(el) {
@@ -211,6 +236,19 @@ function onClick(e) {
   }
 
   switch (t.dataset.act) {
+    case 'gconnect':
+      signIn()
+        .then(() => { toast('Google connected'); return syncNow(); })
+        .then(draw)
+        .catch((e) => toast(signInError(e), 4000));
+      return;
+    case 'gsync': syncNow().then(draw); toast('Syncing…'); return;
+    case 'gdisconnect':
+      if (!confirm('Disconnect Google on this device? Your data stays in Google and on this device.')) return;
+      signOut();
+      forgetFiles();
+      draw();
+      return;
     case 'addcat': {
       const name = root.querySelector('#newcat-name').value.trim();
       const ratio = Number(root.querySelector('#newcat-ratio').value) || 0;

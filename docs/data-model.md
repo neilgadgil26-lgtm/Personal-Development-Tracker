@@ -1,11 +1,13 @@
 # Data model
 
-All data lives in one Google Doc in the personal account. The Doc has two parts:
+The app creates three things in the personal Google Drive (it can't see anything else):
 
-1. **Readable section** – recent reflections in plain text, plus note photos inline, so Claude's Docs
-   connector (and you) can read it easily.
-2. **Data block** – one fenced JSON block between `<<<PDT-DATA` and `PDT-DATA>>>` markers. The app
-   reads and writes only this block. Each device keeps a copy in localStorage.
+1. **Lock In — Data** (Google Doc) – the master copy: a one-line note, then the data object below as
+   JSON between `<<<LOCKIN-DATA` and `LOCKIN-DATA>>>`. The app rewrites it on every sync.
+   Each device keeps a copy in localStorage and merges with this one (`js/logic/merge.js`).
+2. **Lock In — Journal** (Google Doc) – append-only, readable entries: one per reflection or extra,
+   with the questions and answers, ratings and note photos inline. The 2am Claude task reads this.
+3. **Lock In — Note photos** (folder) – the original photos.
 
 ```jsonc
 {
@@ -38,6 +40,9 @@ All data lives in one Google Doc in the personal account. The Doc has two parts:
     "breaks": [{ "blockId", "startedAt", "endedAt", "ms" }],
     "runtime": { "index", "phase": "ready|work|alarm|overspill|reflect|done", "accMs", "runningSince", "onBreak" }
   }],
+  "settingsUpdatedAt": null,  // when settings last changed (null = untouched defaults)
+  "photos": [{ "id", "driveId", "blockId" }],   // note photos uploaded to Drive
+  "journaled": ["blockId"],                       // entries already written to the Journal
   "recall": [{
     "id", "sourceBlockId", "categoryId", "question", "answer",
     "dueDates": ["YYYY-MM-DD"], "reviews": [{ "date", "gotIt" }]

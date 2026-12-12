@@ -10,9 +10,10 @@ works on the Windows laptop too.
   as a PWA and hosted on GitHub Pages, so it works with the laptop off.
 - **No paid API.** The app never calls an AI model. Question writing is done by a Claude
   scheduled task on the Claude Pro plan.
-- **Data.** The master copy is one Google Doc in the personal Google account, which the app
-  reads and writes after Google sign-in. Each device keeps a local copy and an offline queue,
-  so it opens instantly, survives refreshes and syncs between phone and laptop.
+- **Data.** The master copy is a Google Doc in the personal Google account, which the app reads
+  and writes after Google sign-in. A second Doc, the Journal, holds every reflection in readable
+  form with note photos inline for the Claude task. Each device keeps a local copy, so the app
+  opens instantly, works offline, survives refreshes and syncs between phone and laptop.
 - **Recall loop.** At 2am a Claude scheduled task reads the day's reflections and note photos
   from the Doc, writes short questions and answers on a 1/3/7-day spaced repetition schedule
   (up to ~100 a day), saves them back to the Doc, and adds a 9am Calendar event as the nudge.
@@ -54,10 +55,10 @@ Home → enter available time → allocation by ratios (remove, edit, reorder, a
 
 ## Status
 
-Steps 1-6 are built and work fully on the device: home, planning, timers, reflection, settings and history.
-Next: Google sign-in and Doc sync (7), recall questions (8), offline support and GitHub Pages (9).
+Steps 1-7 are built: home, planning, timers, reflection, settings, history, extras, and Google
+sign-in with Doc sync. Next: recall questions (8), offline support and hosting (9).
 
 ## Running it locally
 
 Any static file server works, for example `python -m http.server 8000` in this folder, then open
-http://localhost:8000. Logic tests: `node tests/allocation.test.mjs`.
+http://localhost:8000. Logic tests: `node tests/allocation.test.mjs` and `node tests/merge.test.mjs`.

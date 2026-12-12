@@ -216,3 +216,6 @@ details.log summary { cursor: pointer; font-weight: 600; }
 .rating-cell.lvl-1 { border-left: 4px solid var(--primary); }
 .rating-cell.lvl-2 { border-left: 4px solid var(--warn); }
 .rating-cell.lvl-3 { border-left: 4px solid var(--danger); }
+
+#sync-status { cursor: pointer; }
+#sync-status.action { color: #fff; background: var(--primary); padding: 4px 10px; border-radius: 999px; }

@@ -53,6 +53,10 @@ export function go(name, params = {}) {
   else location.hash = target;
 }
 
+export function currentRoute() {
+  return parse().name;
+}
+
 export function refresh() {
   render();
 }

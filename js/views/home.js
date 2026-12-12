@@ -3,6 +3,7 @@ import { store } from '../core/store.js';
 import { go } from '../core/router.js';
 import { esc, formatMinutes, dayKey, pick } from '../core/ui.js';
 import { minutesOnDay } from '../logic/stats.js';
+import { isConnected } from '../sync/google-auth.js';
 
 const TAGLINES = [
   'Ready to lock in?',
@@ -37,6 +38,7 @@ export function render(root) {
       <div class="stat"><div class="v">${sessionsToday}</div><div class="k">Sessions today</div></div>
       <div class="stat"><div class="v">10h</div><div class="k">Daily guideline</div></div>
     </div>
+    ${isConnected() ? '' : '<a class="btn btn-ghost btn-block" href="#/settings" style="margin-top:14px">Connect Google to back up and sync →</a>'}
   `;
 
   root.addEventListener('click', (e) => {
