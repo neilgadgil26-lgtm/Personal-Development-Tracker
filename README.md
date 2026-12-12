@@ -45,18 +45,16 @@ Home → enter available time → allocation by ratios (remove, edit, reorder, a
 
 ## Open questions
 
-1. **Images in the Doc.** It is not yet confirmed that Claude's Google Docs connector can see
-   images embedded in a Doc. To test before relying on it. Fallback: the app also stores a
-   short typed caption with each photo, so questions can still be written from text.
-2. **Inserting images.** The Docs API inserts images from a URL Google can fetch, so a photo
-   may need to be briefly link-shared from the personal Drive while it is inserted.
-3. **Private repo hosting.** GitHub Pages on a private repo needs a paid plan. A public repo is
-   fine because it holds only code, no data.
+1. **Images in the Doc.** Photos are inserted into the Journal Doc (confirmed working). Whether
+   Claude's Google Docs connector reads text in those images is checked on the first nightly run.
+2. **Hosting.** GitHub Pages from the public repo. The repo holds only code; all data lives on
+   the device and in the personal Google Drive.
 
 ## Status
 
-Steps 1-8 are built: home, planning, timers, reflection, settings, history, extras, Google
-sign-in with Doc sync, and recall questions. Next: offline support and hosting (9).
+All steps are built: home, planning, timers, reflection, settings, history, extras, Google
+sign-in with Doc sync, recall questions, offline support, and hosting on GitHub Pages.
+Remaining one-off setup is in `docs/setup.md`.
 
 ## Running it locally
 

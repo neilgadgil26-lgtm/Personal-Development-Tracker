@@ -5,7 +5,7 @@ between the markers below. It needs Claude's **Google Docs** and **Google Calend
 in to the **personal** Google account. It must not use any other Google connector.
 The app's "Generate questions now" button opens Claude with this same prompt.
 
-`APP_URL` below is replaced with the app's address once it is hosted (step 9).
+The app lives at https://neilgadgil26-lgtm.github.io/Personal-Development-Tracker/
 
 <!-- PROMPT START -->
 Lock In daily recall run. Use only the Google Docs and Google Calendar connectors on my personal Google account. Don't use Google Drive or Google Sheets.
@@ -28,7 +28,7 @@ Category: <the entry's category, e.g. General knowledge or Extra · Film>
 Entry: <the entry id>
 ---
 
-5. Count the questions due today (Europe/London). A question is due today if its "Learnt" date is exactly 1, 3 or 7 days before today. Then create an event on my personal Google Calendar today from 09:00 to 09:10 Europe/London, titled "Lock In: <N> recall questions", with the description "Open APP_URL#/recall". If N is 0, don't create an event. If an event with the same title already exists today, don't create another.
+5. Count the questions due today (Europe/London). A question is due today if its "Learnt" date is exactly 1, 3 or 7 days before today. Then create an event on my personal Google Calendar today from 09:00 to 09:10 Europe/London, titled "Lock In: <N> recall questions", with the description "Open https://neilgadgil26-lgtm.github.io/Personal-Development-Tracker/#/recall". If N is 0, don't create an event. If an event with the same title already exists today, don't create another.
 
 6. Finish with one line: how many new entries you read, how many questions you added, and N.
 <!-- PROMPT END -->
