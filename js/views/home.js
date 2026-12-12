@@ -4,6 +4,8 @@ import { go } from '../core/router.js';
 import { esc, formatMinutes, dayKey, pick } from '../core/ui.js';
 import { minutesOnDay } from '../logic/stats.js';
 import { isConnected } from '../sync/google-auth.js';
+import { recallBank } from '../sync/sync.js';
+import { dueToday } from '../logic/recall.js';
 
 const TAGLINES = [
   'Ready to lock in?',
@@ -19,12 +21,15 @@ export function render(root) {
   const main = store.data.sessions.filter((s) => s.type !== 'extra');
   const today = minutesOnDay(main, dayKey());
   const sessionsToday = main.filter((s) => s.date === dayKey()).length;
+  const reviews = Object.fromEntries((store.data.recall || []).map((r) => [r.id, r.reviews || []]));
+  const dueCount = dueToday(recallBank(), reviews, dayKey()).length;
 
   root.innerHTML = `
     <section class="hero">
       <div class="tagline">${esc(pick(TAGLINES))}</div>
       <p class="sub">Plan it, time it, reflect on it.</p>
     </section>
+    ${dueCount ? `<a class="btn btn-primary btn-block" href="#/recall" style="margin-bottom:14px">${dueCount} recall question${dueCount === 1 ? '' : 's'} waiting →</a>` : ''}
     <div class="home-actions">
       ${active ? `<button class="btn btn-primary btn-big" data-act="resume">Resume current session</button>` : ''}
       <button class="btn ${active ? '' : 'btn-primary'} btn-big" data-act="start">

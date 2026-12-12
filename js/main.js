@@ -29,7 +29,7 @@ async function boot() {
 
   // Data merged in from another device: redraw screens that only show data.
   store.subscribe((_, meta) => {
-    if (meta?.fromSync && ['home', 'history', 'settings'].includes(currentRoute())) refresh();
+    if (meta?.fromSync && ['home', 'history', 'settings', 'recall'].includes(currentRoute())) refresh();
   });
 
   await initAuth();           // Google sign-in (personal account)

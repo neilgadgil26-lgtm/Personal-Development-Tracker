@@ -6,10 +6,16 @@
 import { store } from '../core/store.js';
 import { mergeData, forRemote } from '../logic/merge.js';
 import { isConnected, hasValidToken, onAuthChange } from './google-auth.js';
-import { ensureFiles, readData, writeData, appendText } from './docs-store.js';
+import { ensureFiles, readData, writeData, appendText, readText } from './docs-store.js';
+import { parseRecallDoc } from '../logic/recall.js';
 import { uploadPhoto, placeInJournal } from './photos.js';
 import { blockMinutes } from '../logic/stats.js';
 import { formatMinutes } from '../core/ui.js';
+
+export const RECALL_BANK_KEY = 'pdt.recallBank';
+export function recallBank() {
+  return JSON.parse(localStorage.getItem(RECALL_BANK_KEY) || '[]');
+}
 
 let state = 'signed-out';
 let lastSynced = null;
@@ -58,6 +64,10 @@ export async function syncNow() {
     const remote = await readData(files.data);
     const merged = mergeData(store.data, remote);
     if (JSON.stringify(merged) !== JSON.stringify(store.data)) store.replaceAll(merged, { fromSync: true });
+
+    // Questions Claude wrote: cached on the device so recall works offline.
+    const bank = parseRecallDoc(await readText(files.recall));
+    localStorage.setItem(RECALL_BANK_KEY, JSON.stringify(bank));
 
     await uploadNewPhotos(files.photos);
     await journalNewReflections(files.journal);

@@ -2,6 +2,7 @@
 //   - Data Doc:     the master copy. A short note, then the whole data object as JSON between markers.
 //                   The app rewrites it freely; it isn't meant for reading.
 //   - Journal Doc:  append-only, readable reflections with note photos inline. The 2am Claude task reads it.
+//   - Recall Doc:   questions and answers written by the 2am Claude task. The app only reads it.
 //   - Photos folder: the original note photos.
 // Files are found by an app tag (appProperties), so renaming them in Drive doesn't break anything.
 import { CONFIG } from '../core/config.js';
@@ -29,10 +30,11 @@ async function create(tag, name, mimeType, parents) {
 // Finds (or creates once) the Data Doc, Journal Doc and photo folder. Ids are cached on the device.
 export async function ensureFiles() {
   const cached = JSON.parse(localStorage.getItem(FILES_KEY) || 'null');
-  if (cached?.data && cached?.journal && cached?.photos) return cached;
+  if (cached?.data && cached?.journal && cached?.photos && cached?.recall) return cached;
   const files = {
     data: await findByTag('data'),
     journal: await findByTag('journal'),
+    recall: await findByTag('recall'),
     photos: await findByTag('photos'),
   };
   if (!files.photos) files.photos = await create('photos', CONFIG.PHOTOS_FOLDER_TITLE, 'application/vnd.google-apps.folder');
@@ -41,8 +43,27 @@ export async function ensureFiles() {
     files.journal = await create('journal', CONFIG.JOURNAL_DOC_TITLE, 'application/vnd.google-apps.document');
     await appendText(files.journal, 'Lock In — Journal\nEvery reflection, extra and note photo, newest at the bottom. Written by the Lock In app.\n\n');
   }
+  if (!files.recall) {
+    files.recall = await create('recall', CONFIG.RECALL_DOC_TITLE, 'application/vnd.google-apps.document');
+    await appendText(files.recall, RECALL_HEADER);
+  }
   localStorage.setItem(FILES_KEY, JSON.stringify(files));
   return files;
+}
+
+const RECALL_HEADER = `Lock In — Recall
+Recall questions written each night by Claude from the Lock In Journal. The Lock In app reads this Doc and asks you each question 1, 3 and 7 days after you learnt it.
+Format, one block per question, each block ending with a line of three dashes:
+Q: the question
+A: the short answer
+Learnt: YYYY-MM-DD (the Journal entry's date)
+Category: the entry's category
+Entry: the entry id from the Journal
+---
+`;
+
+export async function readText(docId) {
+  return docText(await getDoc(docId));
 }
 
 export function forgetFiles() { localStorage.removeItem(FILES_KEY); }

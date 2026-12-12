@@ -7,7 +7,10 @@ The app creates three things in the personal Google Drive (it can't see anything
    Each device keeps a copy in localStorage and merges with this one (`js/logic/merge.js`).
 2. **Lock In — Journal** (Google Doc) – append-only, readable entries: one per reflection or extra,
    with the questions and answers, ratings and note photos inline. The 2am Claude task reads this.
-3. **Lock In — Note photos** (folder) – the original photos.
+3. **Lock In — Recall** (Google Doc) – questions written each night by the Claude task, in the
+   `Q: / A: / Learnt: / Category: / Entry: / ---` format (see `js/logic/recall.js`). The app only
+   reads it, and caches the parsed questions on the device. The app does the 1/3/7-day spacing.
+4. **Lock In — Note photos** (folder) – the original photos.
 
 ```jsonc
 {
@@ -43,9 +46,6 @@ The app creates three things in the personal Google Drive (it can't see anything
   "settingsUpdatedAt": null,  // when settings last changed (null = untouched defaults)
   "photos": [{ "id", "driveId", "blockId" }],   // note photos uploaded to Drive
   "journaled": ["blockId"],                       // entries already written to the Journal
-  "recall": [{
-    "id", "sourceBlockId", "categoryId", "question", "answer",
-    "dueDates": ["YYYY-MM-DD"], "reviews": [{ "date", "gotIt" }]
-  }]
+  "recall": [{ "id" /* question id from the Recall Doc */, "reviews": [{ "date", "gotIt" }] }]
 }
 ```

@@ -55,10 +55,10 @@ Home → enter available time → allocation by ratios (remove, edit, reorder, a
 
 ## Status
 
-Steps 1-7 are built: home, planning, timers, reflection, settings, history, extras, and Google
-sign-in with Doc sync. Next: recall questions (8), offline support and hosting (9).
+Steps 1-8 are built: home, planning, timers, reflection, settings, history, extras, Google
+sign-in with Doc sync, and recall questions. Next: offline support and hosting (9).
 
 ## Running it locally
 
 Any static file server works, for example `python -m http.server 8000` in this folder, then open
-http://localhost:8000. Logic tests: `node tests/allocation.test.mjs` and `node tests/merge.test.mjs`.
+http://localhost:8000. Logic tests: `node tests/allocation.test.mjs`, `node tests/merge.test.mjs` and `node tests/recall.test.mjs`.

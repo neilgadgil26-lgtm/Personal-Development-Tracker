@@ -6,6 +6,7 @@ export const CONFIG = {
   ].join(' '),
   DATA_DOC_TITLE: 'Lock In — Data (app only, do not edit)',
   JOURNAL_DOC_TITLE: 'Lock In — Journal',
+  RECALL_DOC_TITLE: 'Lock In — Recall',
   PHOTOS_FOLDER_TITLE: 'Lock In — Note photos',
   TIMEZONE: 'Europe/London',
   DAILY_GUIDELINE_MINUTES: 600,    // the 10h guideline shown in History
