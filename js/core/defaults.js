@@ -37,5 +37,9 @@ export const MOTIVATION = [
   'A little bit of everything. But every day.',
   'Who you are is seen in the little things you do, and how you do them, every single day.',
   'Even if you halve the time, still do all these things.',
-  // TODO: a few more short, punchy lines in the same voice
+  'Not a one-off. A habit. Lock in.',
+  'Little bits, every day. This is one of them.',
+  'The person you want to become is built right now.',
+  'Consistency, not intensity. Go.',
+  'Do the little thing, and do it well.',
 ];

@@ -6,6 +6,7 @@ import { go } from '../core/router.js';
 import { esc, formatMinutes, parseMinutes, toast, uid } from '../core/ui.js';
 import * as A from '../logic/allocation.js';
 import { sessionFromDraft } from '../logic/session.js';
+import { unlockAudio } from '../timer/alarm.js';
 
 const PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
@@ -243,6 +244,7 @@ function saveSubtask(d, categoryId) {
 
 function startSession(d) {
   if (!d?.items.length) return;
+  unlockAudio(); // the play tap is what allows sound later on iPhone
   const session = sessionFromDraft(d, store.data.settings);
   if (!session.blocks.length) { toast('Nothing to time yet'); return; }
   store.update((data) => {
