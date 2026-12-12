@@ -11,7 +11,9 @@ The app's "Generate now" button opens Claude with this same prompt, so it can al
 
 1. Open the Google Doc titled "Personal Development Tracker — Data".
 2. Read the reflections logged since the last run (knowledge answers, attached note photos,
-   vocabulary for Communication), from the JSON block and the readable section.
+   vocabulary for Communication), from the JSON block and the readable section. Include "extras"
+   (sessions with `"type": "extra"`, e.g. a film): quiz on their "What did you learn?" answers too,
+   on the same spaced-repetition schedule.
 3. Write many short recall questions, each with a short answer. Prefer fast, specific questions
    over long ones. Tag each with its category, sub-category and source date.
 4. Schedule each learning for review after 1, 3 and 7 days (spaced repetition). Include questions

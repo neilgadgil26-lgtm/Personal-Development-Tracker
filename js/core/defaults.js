@@ -11,6 +11,11 @@ export const DEFAULT_CATEGORIES = [
 // Asked after every timed block, word for word.
 export const CORE_QUESTION = 'How are you a better person than you were before starting this task?';
 export const OVERSPILL_QUESTION = 'Why did this take you longer than you thought?';
+// "Add something extra" (e.g. a film): logged outside sessions, kept out of planning and the ratios.
+export const EXTRA_CATEGORY_ID = 'extra';
+export const EXTRA_CATEGORY_NAME = 'Extra';
+export const EXTRA_LEARNT_QUESTION = 'What did you learn?';
+
 export const KNOWLEDGE_QUESTION = 'What specific pieces of knowledge did you gain from this?';
 
 // Extra reflection questions per category (editable in Settings). Empty for now.

@@ -20,7 +20,8 @@ All data lives in one Google Doc in the personal account. The Doc has two parts:
   "draft": null,             // plan being edited (device only, before play)
   "activeSessionId": null,
   "sessions": [{
-    "id", "date": "YYYY-MM-DD", "createdAt", "endedAt", "status": "active|complete|ended",
+    "id", "type": "extra" /* only for "Add something extra" entries */, "date": "YYYY-MM-DD",
+    "createdAt", "endedAt", "status": "active|complete|ended",
     "availableMinutes", "plan": { /* the plan as it was when play was pressed */ },
     "blocks": [{
       "id", "kind": "category|subtask|category-reflection",

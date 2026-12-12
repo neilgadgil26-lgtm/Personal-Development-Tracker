@@ -3,6 +3,7 @@
 // Every change saves straight away.
 import { store, freshData } from '../core/store.js';
 import { esc, toast, uid, dayKey } from '../core/ui.js';
+import { EXTRA_CATEGORY_ID } from '../core/defaults.js';
 
 let root = null;
 
@@ -55,6 +56,16 @@ function draw() {
         <button class="btn btn-danger btn-block" data-delcat style="margin-top:14px">Delete ${esc(c.name)}</button>
       </div>`;
     }).join('')}
+
+    <div class="card" data-extra>
+      <h3>Extras</h3>
+      <p class="muted small">Logged from “Add something extra” on the home screen. Not planned or timed, and not part of your ratios.</p>
+      ${st.subcategories.filter((s) => s.categoryId === EXTRA_CATEGORY_ID).map((s) => `
+        <div class="q-item">
+          <input data-f="subname" data-sub="${esc(s.id)}" value="${esc(s.name)}" />
+          <button class="icon-btn x-btn" data-rmsub="${esc(s.id)}" aria-label="Delete sub-category">✕</button>
+        </div>`).join('') || '<div class="muted small">Sub-categories appear here once you add an extra.</div>'}
+    </div>
 
     <div class="card">
       <h3>Add a category</h3>
@@ -116,6 +127,12 @@ function onChange(e) {
   const c = catOf(el);
   if (el.id === 'import') { importBackup(el.files[0]); return; }
 
+  if (el.dataset.f === 'subname' && el.closest('[data-extra]')) {
+    const s = store.data.settings.subcategories.find((x) => x.id === el.dataset.sub);
+    if (s && el.value.trim()) store.update(() => { s.name = el.value.trim(); });
+    toast('Saved');
+    return;
+  }
   if (c && el.dataset.f) {
     store.update(() => {
       const cat = store.category(c.id);
@@ -172,7 +189,7 @@ function onClick(e) {
     draw();
     return;
   }
-  if (c && t.dataset.rmsub) {
+  if ((c || t.closest('[data-extra]')) && t.dataset.rmsub) {
     if (!confirm('Delete this sub-category? Past history keeps its name.')) return;
     store.update((d) => { d.settings.subcategories = d.settings.subcategories.filter((s) => s.id !== t.dataset.rmsub); });
     draw();

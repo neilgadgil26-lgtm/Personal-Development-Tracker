@@ -15,8 +15,9 @@ const TAGLINES = [
 
 export function render(root) {
   const active = store.activeSession();
-  const today = minutesOnDay(store.data.sessions, dayKey());
-  const sessionsToday = store.data.sessions.filter((s) => s.date === dayKey()).length;
+  const main = store.data.sessions.filter((s) => s.type !== 'extra');
+  const today = minutesOnDay(main, dayKey());
+  const sessionsToday = main.filter((s) => s.date === dayKey()).length;
 
   root.innerHTML = `
     <section class="hero">
@@ -29,6 +30,7 @@ export function render(root) {
         Start a self-development session
       </button>
       <button class="btn btn-big" data-act="history">View self-development history</button>
+      <button class="btn btn-ghost" data-act="extra">+ Add something extra</button>
     </div>
     <div class="stat-strip">
       <div class="stat"><div class="v">${formatMinutes(today)}</div><div class="k">Today</div></div>
@@ -46,6 +48,7 @@ export function render(root) {
       go('plan');
     }
     if (act === 'history') go('history');
+    if (act === 'extra') go('extra');
   });
 }
 

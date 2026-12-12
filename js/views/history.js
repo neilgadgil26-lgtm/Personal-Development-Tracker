@@ -24,14 +24,18 @@ export function render(el) {
 function draw() {
   const r = RANGES.find((x) => x.key === range);
   const all = store.data.sessions;
-  const sessions = St.sessionsInRange(all, r.days);
+  const inRange = St.sessionsInRange(all, r.days);
+  const sessions = inRange.filter((s) => s.type !== 'extra');
+  const extras = inRange.filter((s) => s.type === 'extra');
   const cats = store.categories();
   const t = St.totals(sessions);
   const split = St.timeSplitVsTarget(sessions, cats);
   const neglected = St.mostNeglected(split);
   const subs = St.subcategoryShare(sessions);
   const ratings = St.ratingSummary(sessions, store.data.settings.ratingMetrics);
-  const perDay = St.minutesPerDay(all, r.days || 30);
+  const perDay = St.minutesPerDay(all.filter((s) => s.type !== 'extra'), r.days || 30);
+  const extraSubs = St.subcategoryShare(extras);
+  const extraTotal = St.totals(extras).minutes;
 
   root.innerHTML = `
     <h1>History</h1>
@@ -94,8 +98,20 @@ function draw() {
         </table>` : '<p class="muted">No subtasks logged in this period.</p>'}
     </div>
 
+    <h2>Extras</h2>
+    <div class="card">
+      ${extras.length ? `
+        <p><strong>${formatMinutes(extraTotal)}</strong> <span class="muted">across ${extras.length} extra${extras.length === 1 ? '' : 's'}, not counted in the totals above</span></p>
+        <table class="tbl">
+          <thead><tr><th>Sub-category</th><th class="num">Time</th><th class="num">% of extras</th></tr></thead>
+          <tbody>
+            ${extraSubs.map((s) => `<tr><td>${esc(s.name)}</td><td class="num">${formatMinutes(s.minutes)}</td><td class="num">${Math.round(s.pctOfCategory)}%</td></tr>`).join('')}
+          </tbody>
+        </table>` : '<p class="muted">Nothing extra logged in this period. Add one from the home screen.</p>'}
+    </div>
+
     <h2>Reflections</h2>
-    <div class="card">${reflectionLog(sessions)}</div>
+    <div class="card">${reflectionLog(inRange)}</div>
     `}
   `;
 }
@@ -159,7 +175,7 @@ function reflectionLog(sessions) {
           <div class="small"><strong>${esc(a.question)}</strong></div>
           <div class="answer">${esc(a.answer)}</div>`).join('')}
         ${b.reflection.photos?.length ? `<p class="muted small">${b.reflection.photos.length} photo(s) of notes</p>` : ''}
-        <p class="muted small">${Object.entries(b.reflection.ratings || {}).map(([m, l]) => `${esc(m)}: ${esc(l)}`).join(' · ')}</p>
+        ${Object.keys(b.reflection.ratings || {}).length ? `<p class="muted small">${Object.entries(b.reflection.ratings).map(([m, l]) => `${esc(m)}: ${esc(l)}`).join(' · ')}</p>` : ''}
       </details>`;
   }).join('');
 }
