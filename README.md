@@ -54,4 +54,10 @@ Home → enter available time → allocation by ratios (remove, edit, reorder, a
 
 ## Status
 
-Skeleton only: files contain the structure and TODOs. Features are built after the design is approved.
+Steps 1-6 are built and work fully on the device: home, planning, timers, reflection, settings and history.
+Next: Google sign-in and Doc sync (7), recall questions (8), offline support and GitHub Pages (9).
+
+## Running it locally
+
+Any static file server works, for example `python -m http.server 8000` in this folder, then open
+http://localhost:8000. Logic tests: `node tests/allocation.test.mjs`.

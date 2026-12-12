@@ -17,16 +17,25 @@ All data lives in one Google Doc in the personal account. The Doc has two parts:
     "reflectionRules": [{ "minBlockMinutes", "reflectMinutes" }],
     "ratingMetrics": ["Concentration", "Productivity", "Distraction"]
   },
+  "draft": null,             // plan being edited (device only, before play)
+  "activeSessionId": null,
   "sessions": [{
-    "id", "date", "availableMinutes",
+    "id", "date": "YYYY-MM-DD", "createdAt", "endedAt", "status": "active|complete|ended",
+    "availableMinutes", "plan": { /* the plan as it was when play was pressed */ },
     "blocks": [{
-      "id", "categoryId", "subcategoryId", "description",
-      "plannedMinutes", "openTime", "startedAt", "endedAt",
-      "workedMinutes", "overspillMinutes", "skipped",
-      "reflection": { "answers": { "question": "answer" }, "photos": ["driveFileId"],
-                      "ratings": { "Concentration": "As intended" } }
+      "id", "kind": "category|subtask|category-reflection",
+      "categoryId", "categoryName", "subcategoryId", "subcategoryName", "description",
+      "plannedMinutes", "openTime", "targetMinutes", "reflectMinutes",
+      "status": "pending|active|done|skipped", "skipReason", "startedAt", "endedAt",
+      "workMs", "overspillMs", "reflectMs", "overspilled",
+      "reflection": {
+        "answers": [{ "question", "answer" }],
+        "photos": ["photoId"],              // on-device IndexedDB ids until Drive upload (step 7)
+        "ratings": { "Concentration": "As intended" }
+      }
     }],
-    "breaks": [{ "startedAt", "endedAt", "minutes" }]
+    "breaks": [{ "blockId", "startedAt", "endedAt", "ms" }],
+    "runtime": { "index", "phase": "ready|work|alarm|overspill|reflect|done", "accMs", "runningSince", "onBreak" }
   }],
   "recall": [{
     "id", "sourceBlockId", "categoryId", "question", "answer",

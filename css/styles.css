@@ -207,3 +207,12 @@ details.log summary { cursor: pointer; font-weight: 600; }
   max-width: 90vw;
 }
 .empty { text-align: center; color: var(--muted); padding: 30px 10px; }
+
+.guide-lbl { position: absolute; right: 0; top: -18px; font-size: 11px; color: var(--muted); background: var(--surface); padding: 0 4px; }
+.rating-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.rating-cell { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+.rating-cell strong { font-variant-numeric: tabular-nums; }
+.rating-cell.lvl-0 { border-left: 4px solid var(--ok); }
+.rating-cell.lvl-1 { border-left: 4px solid var(--primary); }
+.rating-cell.lvl-2 { border-left: 4px solid var(--warn); }
+.rating-cell.lvl-3 { border-left: 4px solid var(--danger); }
