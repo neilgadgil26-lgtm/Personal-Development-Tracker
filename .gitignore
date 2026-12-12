@@ -1,0 +1,9 @@
+# Personal working files kept in this folder but never published
+*.docx
+*.jpeg
+*.jpg
+*.png
+!assets/**/*.png
+.DS_Store
+Thumbs.db
+desktop.ini

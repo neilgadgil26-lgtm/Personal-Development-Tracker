@@ -1,0 +1,14 @@
+/* Light-blue, mobile-first theme. Designed for iPhone Safari first, then scaled up for the laptop. */
+:root {
+  --bg: #f3f9ff;
+  --surface: #ffffff;
+  --primary: #1f6fb5;
+  --primary-soft: #cfe8ff;
+  --text: #0f2a44;
+  --muted: #5b7690;
+  --danger: #d64545;   /* red ✕ to remove a category */
+  --radius: 16px;
+  --tap: 48px;         /* minimum tap target */
+}
+/* TODO: base layout, safe-area insets, tab bar, big play button, countdown, timer ring,
+   rating chips, drag handles, history charts, click-to-reveal recall cards. */

@@ -1,0 +1,10 @@
+{
+  "name": "Personal Development Tracker",
+  "short_name": "Lock In",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f9ff",
+  "theme_color": "#cfe8ff",
+  "icons": [{ "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

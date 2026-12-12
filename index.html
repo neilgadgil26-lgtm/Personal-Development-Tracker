@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#cfe8ff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Lock In" />
+  <title>Personal Development Tracker</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="assets/icons/icon.svg" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <!-- Google Identity Services: sign-in and access tokens for the Docs/Drive APIs -->
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <!-- Single-page app shell. Each view in js/views/ renders into #app. -->
+  <header id="topbar"></header>
+  <main id="app" aria-live="polite"></main>
+  <nav id="tabbar"><!-- Home · History · Recall · Settings --></nav>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
