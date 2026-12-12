@@ -1,3 +1,59 @@
 // Landing page: tagline + "Start a self-development session" + "View self-development history".
-// Also shows a small "N recall questions due" link and sync status.
-export function render(root) { /* TODO */ }
+import { store } from '../core/store.js';
+import { go } from '../core/router.js';
+import { esc, formatMinutes, dayKey, pick } from '../core/ui.js';
+import { minutesOnDay } from '../logic/stats.js';
+
+const TAGLINES = [
+  'Ready to lock in?',
+  'Little bits. Every day.',
+  'Show up. Lock in.',
+  'Today counts.',
+  'Consistency beats intensity.',
+  'Be who you said you’d be.',
+];
+
+export function render(root) {
+  const active = store.activeSession();
+  const today = minutesOnDay(store.data.sessions, dayKey());
+  const sessionsToday = store.data.sessions.filter((s) => s.date === dayKey()).length;
+
+  root.innerHTML = `
+    <section class="hero">
+      <div class="tagline">${esc(pick(TAGLINES))}</div>
+      <p class="sub">Plan it, time it, reflect on it.</p>
+    </section>
+    <div class="home-actions">
+      ${active ? `<button class="btn btn-primary btn-big" data-act="resume">Resume current session</button>` : ''}
+      <button class="btn ${active ? '' : 'btn-primary'} btn-big" data-act="start">
+        Start a self-development session
+      </button>
+      <button class="btn btn-big" data-act="history">View self-development history</button>
+    </div>
+    <div class="stat-strip">
+      <div class="stat"><div class="v">${formatMinutes(today)}</div><div class="k">Today</div></div>
+      <div class="stat"><div class="v">${sessionsToday}</div><div class="k">Sessions today</div></div>
+      <div class="stat"><div class="v">10h</div><div class="k">Daily guideline</div></div>
+    </div>
+  `;
+
+  root.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'resume') go('run');
+    if (act === 'start') {
+      if (active && !confirm('A session is still running. Start planning a new one anyway? The current one will be ended.')) return;
+      if (active) store.update((d) => { endSessionInData(d); });
+      go('plan');
+    }
+    if (act === 'history') go('history');
+  });
+}
+
+function endSessionInData(d) {
+  const s = d.sessions.find((x) => x.id === d.activeSessionId);
+  if (s) {
+    s.status = 'ended';
+    s.endedAt = new Date().toISOString();
+  }
+  d.activeSessionId = null;
+}

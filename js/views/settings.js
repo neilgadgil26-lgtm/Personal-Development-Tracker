@@ -1,3 +1,4 @@
-// Settings: category ratios, add/delete categories, per-category reflection questions,
-// knowledge question on/off per category, reflection times, rating metrics, Google account, sign out.
-export function render(root) { /* TODO */ }
+// Placeholder until this screen is built.
+export function render(root) {
+  root.innerHTML = '<div class="empty">This screen is coming in a later step.</div>';
+}

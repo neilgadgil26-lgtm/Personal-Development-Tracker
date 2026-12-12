@@ -9,11 +9,49 @@ import * as recall from '../views/recall.js';
 import * as settings from '../views/settings.js';
 
 const ROUTES = { home, plan, run, reflect, history, recall, settings };
+const FOCUS_ROUTES = new Set(['run', 'reflect']); // hide the tab bar while a session runs
+
+let rootEl = null;
+let current = null;
+
+function parse() {
+  const hash = location.hash.replace(/^#\/?/, '');
+  const [name, query] = hash.split('?');
+  return {
+    name: ROUTES[name] ? name : 'home',
+    params: Object.fromEntries(new URLSearchParams(query || '')),
+  };
+}
+
+function render() {
+  if (current?.destroy) current.destroy();
+  const { name, params } = parse();
+  current = ROUTES[name];
+  // A fresh container per screen, so each view's event listeners are dropped when you leave it.
+  rootEl.innerHTML = '';
+  const view = document.createElement('div');
+  rootEl.appendChild(view);
+  window.scrollTo(0, 0);
+  document.body.classList.toggle('focus', FOCUS_ROUTES.has(name));
+  document.querySelectorAll('#tabbar a').forEach((a) => {
+    a.classList.toggle('active', a.dataset.tab === name || (name === 'plan' && a.dataset.tab === 'home'));
+  });
+  current.render(view, params);
+}
 
 export function initRouter(root) {
-  // TODO: listen to hashchange, call ROUTES[name].render(root, params), default to home
+  rootEl = root;
+  window.addEventListener('hashchange', render);
+  render();
 }
 
 export function go(name, params = {}) {
-  // TODO: update location.hash
+  const q = new URLSearchParams(params).toString();
+  const target = `#/${name}${q ? `?${q}` : ''}`;
+  if (location.hash === target) render();
+  else location.hash = target;
+}
+
+export function refresh() {
+  render();
 }

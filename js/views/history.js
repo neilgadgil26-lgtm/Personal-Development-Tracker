@@ -1,3 +1,4 @@
-// History: time split vs target ratios, most neglected category, time per day vs the 10h guideline,
-// sub-category % within its category and of total, breaks and skips, and past reflections.
-export function render(root) { /* TODO */ }
+// Placeholder until this screen is built.
+export function render(root) {
+  root.innerHTML = '<div class="empty">This screen is coming in a later step.</div>';
+}
