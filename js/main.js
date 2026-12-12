@@ -35,7 +35,8 @@ async function boot() {
   await initAuth();           // Google sign-in (personal account)
   if (['settings', 'home'].includes(currentRoute())) refresh(); // show Connect once Google has loaded
   startSync();
-  // Service worker (offline support) is switched on in step 9.
+  // Offline support: the app opens with no signal, and picks up new versions on the next open.
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
 
 boot();

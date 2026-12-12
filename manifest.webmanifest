@@ -1,10 +1,16 @@
 {
-  "name": "Personal Development Tracker",
+  "name": "Lock In: Personal Development Tracker",
   "short_name": "Lock In",
-  "start_url": "./",
+  "start_url": "./#/home",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f3f9ff",
-  "theme_color": "#cfe8ff",
-  "icons": [{ "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "orientation": "portrait",
+  "background_color": "#eef6ff",
+  "theme_color": "#eef6ff",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }

@@ -1,0 +1,8 @@
+# Netlify hosting: no build step, publish this folder as it is.
+[build]
+  publish = "."
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
