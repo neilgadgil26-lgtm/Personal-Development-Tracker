@@ -55,6 +55,39 @@ export function sessionFromDraft(draft, settings) {
   };
 }
 
+// A session logged after the fact: each activity is a block whose time is already known, so it
+// goes straight to its reflection. Reflection time isn't added on top, so the time you entered is
+// exactly the time logged. items: [{ category, subcategory, description, minutes }]
+export function retroSession(date, items) {
+  const now = new Date().toISOString();
+  return {
+    id: uid(),
+    retro: true,
+    date,
+    createdAt: now,
+    endedAt: null,
+    status: 'active',
+    availableMinutes: null,
+    blocks: items.map((it, i) => ({
+      id: uid(),
+      kind: it.subcategory ? 'subtask' : 'category',
+      categoryId: it.category.id,
+      categoryName: it.category.name,
+      ...(it.subcategory ? { subcategoryId: it.subcategory.id, subcategoryName: it.subcategory.name } : {}),
+      ...(it.description ? { description: it.description } : {}),
+      openTime: false,
+      plannedMinutes: it.minutes,
+      reflectMinutes: 0,
+      status: i === 0 ? 'active' : 'pending',
+      workMs: it.minutes * 60000,
+      overspillMs: 0,
+      reflectMs: 0,
+    })),
+    breaks: [],
+    runtime: { index: 0, phase: 'reflect', accMs: 0, runningSince: Date.now(), onBreak: null },
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Running a session. These change the session object in place and are called inside store.update().
 // Phases of the current block: ready -> work -> alarm -> (overspill) -> reflect -> next block.
@@ -151,11 +184,16 @@ export function finishOpen(s) {
 
 export function completeReflection(s, reflection) {
   const b = currentBlock(s);
-  b.reflectMs = elapsedMs(s.runtime);
+  b.reflectMs = s.retro ? 0 : elapsedMs(s.runtime);
   b.reflection = reflection;
   b.status = 'done';
   b.endedAt = new Date().toISOString();
   next(s);
+  // A logged-after session has nothing to time, so the next activity goes straight to its reflection.
+  if (s.retro && s.runtime.phase !== 'done') {
+    currentBlock(s).status = 'active';
+    setPhase(s, 'reflect');
+  }
 }
 
 // Skip the current block, logging whatever time was spent on it.
@@ -177,6 +215,20 @@ export function endSession(s) {
   while (s.runtime.phase !== 'done') skipBlock(s, 'ended early');
   s.status = 'ended';
   s.endedAt = new Date().toISOString();
+}
+
+// For a logged-after session that is stopped early: keep the activities already reflected on and
+// drop the rest. If none were, it is kept as an empty "cancelled" session rather than deleted, so
+// a copy already synced to Google can't bring it back (sessions merge by id, newer end wins).
+export function dropUnreflected(d, sessionId) {
+  const s = d.sessions.find((x) => x.id === sessionId);
+  if (s) {
+    s.blocks = s.blocks.filter((b) => b.status === 'done');
+    s.runtime = { index: s.blocks.length, phase: 'done', accMs: 0, runningSince: null, onBreak: null };
+    finishSession(s);
+    if (!s.blocks.length) s.status = 'cancelled';
+  }
+  if (d.activeSessionId === sessionId) d.activeSessionId = null;
 }
 
 export function finishSession(s) {

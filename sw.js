@@ -1,7 +1,7 @@
 // Service worker: lets the app open with no signal, and makes updates arrive straight away.
 // Strategy for the app's own files: network first (so a new version is picked up on the next open),
 // falling back to the cached copy when offline. Google's sign-in and APIs are never cached.
-const CACHE = 'lockin-shell-v5';
+const CACHE = 'lockin-shell-v6';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './assets/icons/icon.svg', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',
@@ -13,7 +13,7 @@ const SHELL = [
   './js/logic/reflection.js', './js/logic/session.js', './js/logic/stats.js',
   './js/sync/docs-store.js', './js/sync/github-bridge.js', './js/sync/google-api.js', './js/sync/google-auth.js', './js/sync/photos.js', './js/sync/sync.js',
   './js/timer/alarm.js', './js/timer/ios-shortcut.js', './js/timer/timer.js', './js/timer/wakelock.js',
-  './js/views/extra.js', './js/views/history.js', './js/views/home.js', './js/views/plan.js',
+  './js/views/extra.js', './js/views/history.js', './js/views/home.js', './js/views/log.js', './js/views/plan.js',
   './js/views/recall.js', './js/views/reflect.js', './js/views/run.js', './js/views/settings.js',
 ];
 

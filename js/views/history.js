@@ -161,7 +161,8 @@ function neglectRatings(categoryId, sessions) {
 }
 
 function reflectionLog(sessions) {
-  const list = [...sessions].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  // Newest day first; a session logged afterwards sits on the day it happened.
+  const list = [...sessions].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
   const items = list.flatMap((s) => s.blocks.filter((b) => b.reflection).map((b) => ({ s, b })));
   if (!items.length) return '<p class="muted">No reflections in this period.</p>';
   return items.map(({ s, b }) => {
@@ -169,7 +170,7 @@ function reflectionLog(sessions) {
     const date = new Date(`${s.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     return `
       <details class="log">
-        <summary>${esc(date)} · ${esc(name)} <span class="muted">${formatMinutes(St.blockMinutes(b))}</span></summary>
+        <summary>${esc(date)} · ${esc(name)} <span class="muted">${formatMinutes(St.blockMinutes(b))}${s.retro ? ' · logged afterwards' : ''}</span></summary>
         ${b.description ? `<p class="muted small">${esc(b.description)}</p>` : ''}
         ${b.reflection.answers.filter((a) => a.answer).map((a) => `
           <div class="small"><strong>${esc(a.question)}</strong></div>

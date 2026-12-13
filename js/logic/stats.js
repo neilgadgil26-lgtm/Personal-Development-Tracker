@@ -32,7 +32,7 @@ export function totals(sessions) {
     minutes,
     activeDays: days.size,
     perActiveDay: days.size ? minutes / days.size : 0,
-    sessions: sessions.length,
+    sessions: sessions.filter((s) => s.blocks.length).length,
     breakMinutes: sessions.reduce((t, s) => t + s.breaks.reduce((x, b) => x + b.ms, 0), 0) / 60000,
     overspillMinutes: blocks.reduce((t, b) => t + (b.overspillMs || 0), 0) / 60000,
     skipped: blocks.filter((b) => b.status === 'skipped').length,

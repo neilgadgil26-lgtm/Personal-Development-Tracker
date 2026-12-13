@@ -6,6 +6,7 @@ import { minutesOnDay } from '../logic/stats.js';
 import { isConnected } from '../sync/google-auth.js';
 import { recallBank } from '../sync/sync.js';
 import { dueToday } from '../logic/recall.js';
+import { dropUnreflected } from '../logic/session.js';
 
 const TAGLINES = [
   'Ready to lock in?',
@@ -20,7 +21,7 @@ export function render(root) {
   const active = store.activeSession();
   const main = store.data.sessions.filter((s) => s.type !== 'extra');
   const today = minutesOnDay(main, dayKey());
-  const sessionsToday = main.filter((s) => s.date === dayKey()).length;
+  const sessionsToday = main.filter((s) => s.date === dayKey() && s.blocks.length).length;
   const reviews = Object.fromEntries((store.data.recall || []).map((r) => [r.id, r.reviews || []]));
   const dueCount = dueToday(recallBank(), reviews, dayKey()).length;
 
@@ -31,11 +32,12 @@ export function render(root) {
     </section>
     ${dueCount ? `<a class="btn btn-primary btn-block" href="#/recall" style="margin-bottom:14px">${dueCount} recall question${dueCount === 1 ? '' : 's'} waiting →</a>` : ''}
     <div class="home-actions">
-      ${active ? `<button class="btn btn-primary btn-big" data-act="resume">Resume current session</button>` : ''}
+      ${active ? `<button class="btn btn-primary btn-big" data-act="resume">${active.retro ? 'Finish reflecting on your logged session' : 'Resume current session'}</button>` : ''}
       <button class="btn ${active ? '' : 'btn-primary'} btn-big" data-act="start">
         Start a self-development session
       </button>
       <button class="btn btn-big" data-act="history">View self-development history</button>
+      <button class="btn btn-ghost" data-act="log">+ Log a past session</button>
       <button class="btn btn-ghost" data-act="extra">+ Add something extra</button>
     </div>
     <div class="stat-strip">
@@ -56,11 +58,13 @@ export function render(root) {
     }
     if (act === 'history') go('history');
     if (act === 'extra') go('extra');
+    if (act === 'log') go('log');
   });
 }
 
 function endSessionInData(d) {
   const s = d.sessions.find((x) => x.id === d.activeSessionId);
+  if (s?.retro) { dropUnreflected(d, s.id); return; } // unreflected logged activities aren't kept
   if (s) {
     s.status = 'ended';
     s.endedAt = new Date().toISOString();

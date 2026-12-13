@@ -58,3 +58,11 @@ The app creates three things in the personal Google Drive (it can't see anything
   Wikipedia reference `wiki:Article_Title` / `wiki:Article_Title#2` (the app fetches the article's
   main photo, or the main photo of the same article in another language), or an https link.
   Pictures are cached in the browser (`lockin-recall-images`) so recall works offline.
+
+## Sessions logged afterwards
+
+- "Log a past session" creates a session with `retro: true` and the chosen `date`. Each activity is a
+  block whose `workMs` is the time entered, with `reflectMs` 0, so the time logged is exactly what
+  was entered. It starts in the `reflect` phase and goes through each block's reflection in turn
+  (same questions as a live session). It counts in the main totals and target ratios.
+- Stopping part way keeps the activities already reflected on and drops the rest.

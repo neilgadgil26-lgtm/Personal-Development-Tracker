@@ -4,7 +4,7 @@
 // Typing is saved as you go, so a refresh doesn't lose it.
 import { store } from '../core/store.js';
 import { go } from '../core/router.js';
-import { esc, formatClock, toast, uid } from '../core/ui.js';
+import { esc, formatClock, formatMinutes, toast, uid } from '../core/ui.js';
 import { RATING_LEVELS, QUIZ_HOW_QUESTION, QUIZ_HOW_HINT } from '../core/defaults.js';
 import * as S from '../logic/session.js';
 import { questionsFor } from '../logic/reflection.js';
@@ -59,12 +59,20 @@ function draw(s, b) {
   const title = b.kind === 'subtask' ? `${b.categoryName} · ${b.subcategoryName}`
     : b.kind === 'category-reflection' ? `${b.categoryName} · open-time subtasks` : b.categoryName;
 
-  root.innerHTML = `
+  const n = s.blocks.length;
+  const header = s.retro ? `
+    <div class="reflect-timer">
+      <div class="run-cat">${esc(title)}</div>
+      <div class="phase-label small">Logged afterwards · ${esc(formatMinutes(b.workMs / 60000))}${n > 1 ? ` · activity ${s.runtime.index + 1} of ${n}` : ''}</div>
+      ${b.description ? `<div class="muted small">${esc(b.description)}</div>` : ''}
+    </div>` : `
     <div class="reflect-timer">
       <div class="run-cat">${esc(title)}</div>
       <div class="clock" id="rclock">--:--</div>
       <div class="phase-label small">reflection</div>
-    </div>
+    </div>`;
+
+  root.innerHTML = `${header}
     ${qs.map((q) => `
       <div class="card">
         <div class="q">${esc(q.text)}</div>
@@ -93,7 +101,8 @@ function draw(s, b) {
           </div>`).join('')}
       </div>
     </div>
-    <button class="btn btn-primary btn-block btn-big" data-act="complete" style="margin-top:16px">Complete and move on</button>
+    <button class="btn btn-primary btn-block btn-big" data-act="complete" style="margin-top:16px">${s.retro && s.runtime.index === n - 1 ? 'Save' : 'Complete and move on'}</button>
+    ${s.retro ? '<button class="btn btn-ghost btn-block" data-act="cancel" style="margin-top:8px">Cancel this logged session</button>' : ''}
   `;
   drawPhotos();
   updateTimer();
@@ -118,7 +127,7 @@ function updateTimer() {
   const s = store.activeSession();
   const b = s && S.currentBlock(s);
   const el = root?.querySelector('#rclock');
-  if (!el || !b) return;
+  if (!el || !b || s.retro) return;
   const left = (b.reflectMinutes || 0) * 60000 - elapsedMs(s.runtime);
   if (left >= 0) {
     el.textContent = formatClock(left);
@@ -177,6 +186,23 @@ function onClick(e) {
     return;
   }
   if (t.dataset.act === 'complete') complete();
+  if (t.dataset.act === 'cancel') cancelRetro();
+}
+
+// Stop a logged-after session part way. Activities already reflected on are kept; the rest,
+// including this one, are discarded.
+function cancelRetro() {
+  const s = store.activeSession();
+  if (!s?.retro) return;
+  const kept = s.blocks.filter((b) => b.status === 'done').length;
+  const msg = kept
+    ? `Stop here? The ${kept} activit${kept === 1 ? 'y' : 'ies'} you’ve already reflected on will be kept, and the rest discarded.`
+    : 'Cancel this logged session? Nothing from it will be saved.';
+  if (!confirm(msg)) return;
+  state.photos.forEach((id) => deletePhoto(id));
+  s.blocks.forEach((b) => localStorage.removeItem(draftKey(b.id)));
+  store.update((d) => { S.dropUnreflected(d, s.id); });
+  go('home');
 }
 
 function complete() {
@@ -197,5 +223,12 @@ function complete() {
   if (quizHow) reflection.quizHow = quizHow;
   store.update(() => S.completeReflection(s, reflection));
   localStorage.removeItem(draftKey(b.id));
+  if (s.retro) {
+    if (s.runtime.phase === 'reflect') { go('reflect'); return; } // next activity
+    store.update((d) => { S.finishSession(s); d.activeSessionId = null; });
+    toast('Session logged');
+    go('home');
+    return;
+  }
   go('run');
 }
