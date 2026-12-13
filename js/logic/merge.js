@@ -36,11 +36,18 @@ export function mergeData(local, remote) {
   const lt = local.settingsUpdatedAt || '';
   const rt = remote.settingsUpdatedAt || '';
   const useRemoteSettings = rt > lt;
+  // The recall repo link is set once and must survive a settings edit made on a device that
+  // hadn't received it yet: keep whichever copy has a token (the newer one if both do).
+  const winner = useRemoteSettings ? remote.settings : local.settings;
+  const other = useRemoteSettings ? local.settings : remote.settings;
+  const settings = winner?.recallBridge?.token || !other?.recallBridge?.token
+    ? winner
+    : { ...winner, recallBridge: other.recallBridge };
 
   return {
     ...local,
     version: Math.max(local.version || 1, remote.version || 1),
-    settings: useRemoteSettings ? remote.settings : local.settings,
+    settings,
     settingsUpdatedAt: useRemoteSettings ? remote.settingsUpdatedAt : local.settingsUpdatedAt,
     sessions,
     recall: unionBy(local.recall, remote.recall, (q) => q.id,

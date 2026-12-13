@@ -314,7 +314,7 @@ function onClick(e) {
     case 'export': exportBackup(); break;
     case 'resetsettings':
       if (!confirm('Reset categories, ratios, questions, reflection times and ratings to the defaults? Your history is kept.')) return;
-      store.update((d) => { d.settings = freshData().settings; });
+      store.update((d) => { d.settings = { ...freshData().settings, recallBridge: d.settings.recallBridge }; });
       draw();
       break;
     default: break;

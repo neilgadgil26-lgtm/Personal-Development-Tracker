@@ -32,4 +32,18 @@ m = mergeData({ ...base, journaled: ['a'] }, { ...base, journaled: ['b', 'a'] })
 assert.deepEqual(m.journaled.sort(), ['a', 'b']);
 
 function finishedCount(x) { return x.blocks.filter((b) => b.status === 'done').length; }
+// The recall repo token survives a newer settings edit from a device that never had it.
+{
+  const withToken = { settings: { categories: [], recallBridge: { repo: 'me/data', token: 't1' } }, settingsUpdatedAt: '2026-12-13T01:00:00Z', sessions: [] };
+  const newerNoToken = { settings: { categories: [{ id: 'x' }] }, settingsUpdatedAt: '2026-12-13T02:00:00Z', sessions: [] };
+  const m1 = mergeData(newerNoToken, withToken);
+  assert.equal(m1.settings.recallBridge.token, 't1');
+  assert.equal(m1.settings.categories.length, 1);
+  const m2 = mergeData(withToken, newerNoToken);
+  assert.equal(m2.settings.recallBridge.token, 't1');
+  assert.equal(m2.settings.categories.length, 1);
+  const newerToken = { ...newerNoToken, settings: { ...newerNoToken.settings, recallBridge: { repo: 'me/data', token: 't2' } } };
+  assert.equal(mergeData(withToken, newerToken).settings.recallBridge.token, 't2');
+}
+
 console.log('merge: all tests passed');
