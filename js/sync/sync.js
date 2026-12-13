@@ -11,6 +11,7 @@ import { parseRecallDoc } from '../logic/recall.js';
 import { uploadPhoto, placeInJournal } from './photos.js';
 import { blockMinutes } from '../logic/stats.js';
 import { formatMinutes } from '../core/ui.js';
+import { bridgeConfig, pushNewEntries, readRecallText } from './github-bridge.js';
 
 export const RECALL_BANK_KEY = 'pdt.recallBank';
 export function recallBank() {
@@ -20,6 +21,8 @@ export function recallBank() {
 let state = 'signed-out';
 let lastSynced = null;
 let lastError = '';
+let bridgeError = '';
+export const bridgeStatus = () => bridgeError;
 let timer = null;
 let running = false;
 let again = false;
@@ -65,12 +68,22 @@ export async function syncNow() {
     const merged = mergeData(store.data, remote);
     if (JSON.stringify(merged) !== JSON.stringify(store.data)) store.replaceAll(merged, { fromSync: true });
 
-    // Questions Claude wrote: cached on the device so recall works offline.
-    const bank = parseRecallDoc(await readText(files.recall));
-    localStorage.setItem(RECALL_BANK_KEY, JSON.stringify(bank));
-
     await uploadNewPhotos(files.photos);
     await journalNewReflections(files.journal);
+
+    // Questions Claude wrote (Recall Doc, and recall.md in the private repo):
+    // cached on the device so recall works offline.
+    let recallText = await readText(files.recall);
+    if (bridgeConfig()) {
+      try {
+        await pushNewEntries(entryText);
+        recallText += `\n---\n${await readRecallText()}`;
+        bridgeError = '';
+      } catch (e) {
+        bridgeError = e.message;
+      }
+    }
+    localStorage.setItem(RECALL_BANK_KEY, JSON.stringify(parseRecallDoc(recallText)));
 
     const outgoing = forRemote(store.data);
     if (!remote || store.isDirty() || stable(outgoing) !== stable(remote)) {

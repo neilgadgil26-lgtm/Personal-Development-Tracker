@@ -47,6 +47,7 @@ export function mergeData(local, remote) {
       (l, r) => ((r.reviews || []).length > (l.reviews || []).length ? r : l)),
     photos: unionBy(local.photos, remote.photos, (p) => p.id, (l, r) => (l.driveId ? l : r)),
     journaled: [...new Set([...(local.journaled || []), ...(remote.journaled || [])])],
+    bridged: [...new Set([...(local.bridged || []), ...(remote.bridged || [])])],
     updatedAt: (remote.updatedAt || '') > (local.updatedAt || '') ? remote.updatedAt : local.updatedAt,
     draft: local.draft,
     activeSessionId: local.activeSessionId,

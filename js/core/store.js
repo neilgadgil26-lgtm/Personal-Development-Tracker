@@ -26,6 +26,7 @@ export function freshData() {
     recall: [],
     photos: [],             // [{ id, driveId, blockId }] note photos uploaded to Drive
     journaled: [],          // block ids already written to the Journal Doc
+    bridged: [],            // block ids already pushed to the private recall repo
     draft: null,            // the plan being edited before pressing play
     activeSessionId: null,  // the session currently running, if any
   };

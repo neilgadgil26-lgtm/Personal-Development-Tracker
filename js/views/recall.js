@@ -6,11 +6,9 @@ import { esc, dayKey, toast } from '../core/ui.js';
 import { dueToday, countDueOn, addDays } from '../logic/recall.js';
 import { recallBank, syncNow, onStatusChange } from '../sync/sync.js';
 import { isConnected } from '../sync/google-auth.js';
-import { CONFIG } from '../core/config.js';
 
 let root = null;
 let revealed = false;
-let promptText = '';
 let session = { right: 0, missed: 0 };
 let unsub = null;
 
@@ -18,7 +16,6 @@ export function render(el) {
   root = el;
   revealed = false;
   session = { right: 0, missed: 0 };
-  loadPrompt();
   draw();
   root.addEventListener('click', onClick);
   unsub = onStatusChange(() => { if (!revealed) draw(); });
@@ -26,15 +23,6 @@ export function render(el) {
 
 export function destroy() {
   if (unsub) unsub();
-}
-
-async function loadPrompt() {
-  try {
-    const md = await (await fetch('claude/daily-recall-task.md')).text();
-    const a = md.indexOf('<!-- PROMPT START -->');
-    const b = md.indexOf('<!-- PROMPT END -->');
-    promptText = (a >= 0 && b > a ? md.slice(a + 21, b) : md).trim();
-  } catch { /* offline: the button explains */ }
 }
 
 function reviewsById() {
@@ -74,8 +62,8 @@ function draw() {
     `}
     <div class="stack" style="margin-top:18px">
       <button class="btn btn-block" data-act="check">Check for new questions</button>
-      <button class="btn btn-ghost btn-block" data-act="generate">Generate questions now with Claude</button>
-      <p class="muted small">Claude writes new questions every night at 2am from your Journal. “Generate now” opens Claude with the request ready, so it’s one tap to send. Questions from today come back tomorrow.</p>
+      <a class="btn btn-ghost btn-block" href="https://claude.ai/code/routines" target="_blank" rel="noopener">Make questions now (opens Claude)</a>
+      <p class="muted small">Claude writes new questions every night at 2am from your reflections. To get them sooner, open your Lock In routine and tap “Run now”, then come back and tap “Check for new questions”. Questions from today come back tomorrow.</p>
     </div>
   `;
 }
@@ -113,9 +101,5 @@ function onClick(e) {
     if (!isConnected()) { toast('Connect Google in Settings first'); return; }
     toast('Checking…');
     syncNow().then(draw);
-  }
-  if (act === 'generate') {
-    if (!promptText) { toast('Couldn’t load the prompt. Check your connection.'); return; }
-    window.open(CONFIG.CLAUDE_NEW_CHAT_URL + encodeURIComponent(promptText), '_blank', 'noopener');
   }
 }

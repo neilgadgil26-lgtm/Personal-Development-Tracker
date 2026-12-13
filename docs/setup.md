@@ -14,5 +14,13 @@
 4. **iOS Shortcut "Lock In Timer"** – Shortcuts app → + → Add Action "Start Timer" → tap the
    duration → choose "Shortcut Input"; in the shortcut's details turn on "Receive input" (Text).
    Name it exactly `Lock In Timer`. The run screen's "Start iPhone timer" button calls it.
-5. **Claude** – connect Google Docs and Google Calendar on the personal account, then create the
-   scheduled task from `claude/daily-recall-task.md` (daily, 02:00 Europe/London).
+5. **Nightly questions** – Claude's Google connectors can't be split between accounts, so the
+   nightly job doesn't use them. Instead:
+   - Create a PRIVATE GitHub repo (e.g. `lockin-data`) with a README.
+   - Create a fine-grained token: GitHub → Settings → Developer settings → Fine-grained tokens →
+     only that repo → Repository permissions → Contents: Read and write. Paste the repo name and
+     token into the app's Settings → Nightly questions (once; the other device gets it via sync).
+   - Create a Claude Code routine at https://claude.ai/code/routines on that repo, daily 02:00,
+     no connectors, with the prompt in `claude/daily-recall-task.md`.
+6. **9am nudge** – iPhone Shortcuts → Automation → Time of Day 09:00 → Run Immediately →
+   "Open URLs" with the app's `#/recall` link (or "Show Notification").

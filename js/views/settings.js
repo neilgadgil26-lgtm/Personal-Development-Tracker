@@ -5,6 +5,8 @@ import { store, freshData } from '../core/store.js';
 import { esc, toast, uid, dayKey } from '../core/ui.js';
 import { EXTRA_CATEGORY_ID } from '../core/defaults.js';
 import { signIn, signOut, isConnected, isReady, signInError } from '../sync/google-auth.js';
+import { testBridge, bridgeConfig } from '../sync/github-bridge.js';
+import { bridgeStatus } from '../sync/sync.js';
 import { syncNow, status as syncStatus, statusState } from '../sync/sync.js';
 import { docUrl, forgetFiles } from '../sync/docs-store.js';
 
@@ -113,6 +115,9 @@ function draw() {
     <h2>Google (personal account)</h2>
     <div class="card stack">${googleHtml()}</div>
 
+    <h2>Nightly questions (private GitHub repo)</h2>
+    <div class="card stack">${bridgeHtml()}</div>
+
     <h2>Your data</h2>
     <div class="card stack">
       <button class="btn btn-block" data-act="export">Download a backup</button>
@@ -140,6 +145,19 @@ function googleHtml() {
       <a class="btn btn-ghost btn-block" href="${docUrl(files.journal)}" target="_blank" rel="noopener">Open the Journal Doc</a>
       <a class="btn btn-ghost btn-block" href="${docUrl(files.data)}" target="_blank" rel="noopener">Open the Data Doc</a>` : ''}
     <button class="btn btn-ghost btn-block" data-act="gdisconnect">Disconnect Google on this device</button>`;
+}
+
+function bridgeHtml() {
+  const b = store.data.settings.recallBridge || {};
+  const err = bridgeStatus();
+  return `
+    <p class="muted small">Your reflections and note photos are copied to a private GitHub repo. Claude reads them there at 2am and writes your recall questions back. Set this up once; your other device gets it through Google sync.</p>
+    <label>Private repo (owner/name)</label>
+    <input id="bridge-repo" placeholder="neilgadgil26-lgtm/lockin-data" value="${esc(b.repo || '')}" autocomplete="off" />
+    <label>GitHub token for that repo only</label>
+    <input id="bridge-token" type="password" placeholder="github_pat_…" value="${esc(b.token || '')}" autocomplete="off" />
+    <button class="btn btn-primary btn-block" data-act="savebridge">Save and test</button>
+    ${bridgeConfig() ? `<p class="small">${err ? `Problem: ${esc(err)}` : 'Connected. New reflections are copied on each sync.'}</p>` : ''}`;
 }
 
 function catOf(el) {
@@ -243,6 +261,17 @@ function onClick(e) {
         .catch((e) => toast(signInError(e), 4000));
       return;
     case 'gsync': syncNow().then(draw); toast('Syncing…'); return;
+    case 'savebridge': {
+      const repo = root.querySelector('#bridge-repo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/\/$/, '');
+      const token = root.querySelector('#bridge-token').value.trim();
+      if (!repo || !token) { toast('Fill in both the repo and the token'); return; }
+      store.update((d) => { d.settings.recallBridge = { repo, token }; });
+      testBridge()
+        .then((name) => { toast(`Connected to ${name}`); return syncNow(); })
+        .catch((e) => toast(e.message, 5000))
+        .then(draw);
+      return;
+    }
     case 'gdisconnect':
       if (!confirm('Disconnect Google on this device? Your data stays in Google and on this device.')) return;
       signOut();
