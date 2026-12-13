@@ -1,7 +1,7 @@
 // Service worker: lets the app open with no signal, and makes updates arrive straight away.
 // Strategy for the app's own files: network first (so a new version is picked up on the next open),
 // falling back to the cached copy when offline. Google's sign-in and APIs are never cached.
-const CACHE = 'lockin-shell-v2';
+const CACHE = 'lockin-shell-v3';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './assets/icons/icon.svg', './assets/icons/icon-180.png', './assets/icons/icon-192.png', './assets/icons/icon-512.png',

@@ -8,6 +8,22 @@
 // The token is a fine-grained GitHub token limited to that one repo (Contents: read and write).
 import { store } from '../core/store.js';
 import { getPhoto } from '../core/photo-store.js';
+import { getAccessToken } from './google-auth.js';
+
+// A photo taken on the other device (or on another web address) isn't in this device's storage,
+// but it is in the Drive photos folder: fetch it from there.
+async function photoFromDrive(id) {
+  const driveId = (store.data.photos || []).find((p) => p.id === id)?.driveId;
+  if (!driveId) return null;
+  try {
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files/${driveId}?alt=media`, {
+      headers: { Authorization: `Bearer ${await getAccessToken()}` },
+    });
+    return res.ok ? await res.blob() : null;
+  } catch {
+    return null;
+  }
+}
 
 export const RECALL_BRANCH = 'claude/recall';
 
@@ -53,7 +69,7 @@ async function createFile(path, contentB64, message) {
 }
 
 // Pushes reflections not yet in the repo. entryText(session, block) is the Journal Doc's text format.
-// A reflection whose photos are not on this device is left for the device that has them.
+// Photos come from this device, or from Drive if they were taken elsewhere.
 export async function pushNewEntries(entryText) {
   const done = new Set(store.data.bridged || []);
   for (const s of store.data.sessions) {
@@ -62,8 +78,8 @@ export async function pushNewEntries(entryText) {
       const photos = [];
       let missing = false;
       for (const id of b.reflection.photos || []) {
-        const p = await getPhoto(id);
-        if (p?.blob) photos.push(p.blob); else missing = true;
+        const blob = (await getPhoto(id))?.blob || await photoFromDrive(id);
+        if (blob) photos.push(blob); else missing = true;
       }
       if (missing) continue;
       const dir = `journal/${s.date}`;
