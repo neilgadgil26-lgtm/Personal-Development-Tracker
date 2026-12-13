@@ -49,3 +49,12 @@ The app creates three things in the personal Google Drive (it can't see anything
   "recall": [{ "id" /* question id from the Recall Doc */, "reviews": [{ "date", "gotIt" }] }]
 }
 ```
+
+## Reflection extras
+
+- `reflection.quizHow` (optional): the user's note on how to be quizzed on this entry. Written into
+  the journal as a `Quiz me:` line, which the nightly routine follows.
+- Recall questions may carry `Image:` – a repo path (the user's own photo under `journal/`), a
+  Wikipedia reference `wiki:Article_Title` / `wiki:Article_Title#2` (the app fetches the article's
+  main photo, or the main photo of the same article in another language), or an https link.
+  Pictures are cached in the browser (`lockin-recall-images`) so recall works offline.

@@ -10,8 +10,8 @@
 //   Learnt: 2026-12-12
 //   Category: General knowledge
 //   Entry: <entry id from the Journal>
-//   Image: journal/2026-12-13/<id>-1.jpg   (optional: a picture to show with the question;
-//          a path in the recall repo, or an https:// link)
+//   Image: journal/2026-12-13/<id>-1.jpg   (optional picture: a path in the recall repo,
+//          wiki:Avro_Lancaster or wiki:Avro_Lancaster#2 for Wikipedia photos, or an https:// link)
 //   ---
 
 export const REVIEW_DAYS = [1, 3, 7];

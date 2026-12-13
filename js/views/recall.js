@@ -6,7 +6,7 @@ import { esc, dayKey, toast } from '../core/ui.js';
 import { dueToday, countDueOn, addDays } from '../logic/recall.js';
 import { recallBank, syncNow, onStatusChange } from '../sync/sync.js';
 import { isConnected } from '../sync/google-auth.js';
-import { repoImageUrl } from '../sync/github-bridge.js';
+import { repoImageUrl, wikiImageUrl } from '../sync/github-bridge.js';
 
 let root = null;
 let revealed = false;
@@ -77,7 +77,7 @@ async function showImage(src) {
   if (!box) return;
   let url = /^https?:\/\//.test(src) ? src : null;
   if (!url) {
-    try { url = await repoImageUrl(src); } catch { url = null; }
+    try { url = src.startsWith('wiki:') ? await wikiImageUrl(src) : await repoImageUrl(src); } catch { url = null; }
     if (imgUrl) URL.revokeObjectURL(imgUrl);
     imgUrl = url;
   }

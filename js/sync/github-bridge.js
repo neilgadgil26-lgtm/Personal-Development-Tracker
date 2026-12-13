@@ -117,6 +117,66 @@ export async function repoImageUrl(path) {
   return null;
 }
 
+// A picture named by Wikipedia article: "wiki:Avro_Lancaster" is the English article's main picture;
+// "wiki:Avro_Lancaster#2", "#3"... are the main pictures of the same article in other languages,
+// which are usually different photos of the same thing. The nightly routine can't reach Wikipedia,
+// so it names the article and the app fetches the picture here.
+const WIKI_LANGS = ['de', 'fr', 'it', 'es', 'nl', 'pl', 'ja', 'ru', 'pt', 'sv'];
+
+async function leadImage(lang, title) {
+  const res = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title)}`);
+  if (!res.ok) return null;
+  const s = await res.json();
+  const original = s.originalimage?.source;
+  if (!original || /\.svg/i.test(original)) return null;
+  const thumb = s.thumbnail?.source;
+  // Wikimedia only serves set thumbnail widths; 960px is plenty for a phone.
+  const url = thumb && /\/\d+px-/.test(thumb) && (s.originalimage.width || 0) > 960
+    ? thumb.replace(/\/\d+px-/, '/960px-') : original;
+  return { url, file: decodeURIComponent(original.split('/').pop()) };
+}
+
+export async function wikiImageUrl(ref) {
+  const m = ref.match(/^wiki:([^#]+)(?:#(\d+))?$/);
+  if (!m) return null;
+  const title = m[1].trim().replace(/ /g, '_');
+  const n = Math.max(1, Number(m[2] || 1));
+  const key = `https://lockin.local/wiki/${encodeURIComponent(title)}/${n}`;
+  const cache = await caches.open(IMAGE_CACHE).catch(() => null);
+  const hit = cache && await cache.match(key);
+  if (hit) return URL.createObjectURL(await hit.blob());
+
+  let pick = null;
+  const first = await leadImage('en', title);
+  if (n === 1) {
+    pick = first;
+  } else {
+    const q = await (await fetch(`https://en.wikipedia.org/w/api.php?action=query&prop=langlinks&lllimit=500&format=json&origin=*&titles=${encodeURIComponent(title)}`)).json();
+    const links = Object.values(q.query?.pages || {})[0]?.langlinks || [];
+    const seen = new Set(first ? [first.file] : []);
+    let count = 1;
+    for (const lang of WIKI_LANGS) {
+      const link = links.find((l) => l.lang === lang);
+      if (!link) continue;
+      const img = await leadImage(lang, link['*']).catch(() => null);
+      if (!img || seen.has(img.file)) continue;
+      seen.add(img.file);
+      count += 1;
+      if (count === n) { pick = img; break; }
+    }
+  }
+  if (!pick) return null;
+  try {
+    const res = await fetch(pick.url);
+    if (!res.ok) return null;
+    const blob = await res.blob();
+    if (cache) await cache.put(key, new Response(blob)).catch(() => {});
+    return URL.createObjectURL(blob);
+  } catch {
+    return pick.url; // shown directly if it can't be saved for offline
+  }
+}
+
 // recall.md from the routine's branch (or main, if the routine was allowed to push there).
 export async function readRecallText() {
   for (const ref of [RECALL_BRANCH, 'main']) {

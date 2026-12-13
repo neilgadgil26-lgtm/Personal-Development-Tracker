@@ -29,20 +29,20 @@ Lock In nightly recall run. Work only in this repository. Don't use any connecto
 
 4. Picture questions. Ask "What is this?"-style identification questions with a picture whenever recognising something by sight is part of the learning (for example aircraft, buildings, artworks, plants, statues), or whenever the "Quiz me:" line asks for pictures.
    - My own photos: if a photo clearly shows the thing, ask e.g. "What aircraft is this?" and set Image: to the photo's path in the repo, e.g. journal/2026-12-13/<entry id>-1.jpg.
-   - Pictures from the internet: for each thing I should recognise, also find 1 or 2 different photos of the same type so I learn to recognise it in general, not just my own picture. Use the Wikipedia API with curl, e.g. curl -sL "https://en.wikipedia.org/api/rest_v1/page/summary/Avro_Lancaster" and take originalimage.source or thumbnail.source; for a second picture, use curl -sL "https://en.wikipedia.org/w/api.php?action=query&titles=File:...&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json" for another image listed on the article (action=query&prop=images&titles=<article>). Download each picture with curl -sL -A "LockInRecall/1.0" into images/<short-name>.jpg (on the questions branch, see step 5) and check it is a real image of the right thing (open it with Read). Set Image: to images/<short-name>.jpg. If downloading is blocked, set Image: to the https URL itself instead. Never use a picture you haven't checked shows the right type.
+   - Pictures from the internet: for each thing I should recognise, also add 1 or 2 questions with different photos of the same type, so I learn to recognise it in general and not just my own picture. You can't reach the internet from here, so don't try to download anything: name the English Wikipedia article instead and the app fetches the picture. Set Image: to wiki:<exact English Wikipedia article title with underscores>, e.g. wiki:Avro_Lancaster for that article's main photo, and wiki:Avro_Lancaster#2 or wiki:Avro_Lancaster#3 for other photos of the same aircraft. Only use an article whose main subject is exactly that type (not a list, a battle or a manufacturer).
    - The answer is the name, e.g. "Avro Lancaster". Mix the order so the same answer isn't asked twice in a row.
 
-5. Switch to the questions branch: if origin/claude/recall exists run git checkout -B claude/recall origin/claude/recall, otherwise run git checkout --orphan claude/recall, then git rm -rf --cached . and delete the working files (keep .git), so that branch holds only recall.md and images/. Download internet pictures after this switch.
+5. Switch to the questions branch: if origin/claude/recall exists run git checkout -B claude/recall origin/claude/recall, otherwise run git checkout --orphan claude/recall, then git rm -rf --cached . and delete the working files (keep .git), so that branch holds only recall.md.
    Append the new questions to the END of recall.md (create it if missing), without changing anything already there. Use exactly this format, each block ending with a line of three dashes. Image: is optional; leave the line out for questions without a picture:
 Q: <question>
 A: <short answer>
 Learnt: <the entry's date as YYYY-MM-DD, from its folder name>
-Category: <the entry's category, as written in its second line>
+Category: <the category and sub-category from its second line, e.g. Extra · RAF Museum>
 Entry: <the entry id>
-Image: <images/... or journal/... path, or https link>
+Image: <journal/... path of my photo, or wiki:Article_Title, or wiki:Article_Title#2>
 ---
 
-6. Commit recall.md and any new images/ files with the message "Recall questions <today's date>" and run: git push origin claude/recall.
+6. Commit recall.md with the message "Recall questions <today's date>" and run: git push origin claude/recall.
 
-7. Finish with one line: how many new entries you read, how many questions you added, and how many had pictures (and whether internet downloads worked).
+7. Finish with one line: how many new entries you read, how many questions you added, and how many had pictures.
 <!-- PROMPT END -->
