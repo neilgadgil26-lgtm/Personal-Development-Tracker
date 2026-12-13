@@ -10,6 +10,8 @@
 //   Learnt: 2026-12-12
 //   Category: General knowledge
 //   Entry: <entry id from the Journal>
+//   Image: journal/2026-12-13/<id>-1.jpg   (optional: a picture to show with the question;
+//          a path in the recall repo, or an https:// link)
 //   ---
 
 export const REVIEW_DAYS = [1, 3, 7];
@@ -29,7 +31,7 @@ export function parseRecallDoc(text) {
     let last = null;
     chunk.split('\n').forEach((raw) => {
       const line = raw.replace(/\u000b/g, '\n').trimEnd();
-      const m = line.match(/^\s*(Q|A|Learnt|Category|Entry)\s*:\s*(.*)$/i);
+      const m = line.match(/^\s*(Q|A|Learnt|Category|Entry|Image)\s*:\s*(.*)$/i);
       if (m) {
         last = m[1].toLowerCase();
         fields[last] = m[2].trim();
@@ -39,10 +41,10 @@ export function parseRecallDoc(text) {
     });
     const learnt = (fields.learnt || '').match(/\d{4}-\d{2}-\d{2}/)?.[0];
     if (!fields.q || !fields.a || !learnt) return;
-    const id = hash(`${fields.entry || ''}|${fields.q}`);
+    const id = hash(`${fields.entry || ''}|${fields.q}|${fields.image || ''}`);
     if (seen.has(id)) return;
     seen.add(id);
-    out.push({ id, question: fields.q, answer: fields.a, learnt, category: fields.category || '', entry: fields.entry || '' });
+    out.push({ id, question: fields.q, answer: fields.a, learnt, category: fields.category || '', entry: fields.entry || '', image: fields.image || '' });
   });
   return out;
 }

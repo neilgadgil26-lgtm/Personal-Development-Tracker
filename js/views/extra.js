@@ -4,7 +4,7 @@
 import { store } from '../core/store.js';
 import { go } from '../core/router.js';
 import { esc, parseMinutes, toast, uid, dayKey } from '../core/ui.js';
-import { EXTRA_CATEGORY_ID, EXTRA_CATEGORY_NAME, EXTRA_LEARNT_QUESTION } from '../core/defaults.js';
+import { EXTRA_CATEGORY_ID, EXTRA_CATEGORY_NAME, EXTRA_LEARNT_QUESTION, QUIZ_HOW_QUESTION, QUIZ_HOW_HINT } from '../core/defaults.js';
 import { savePhoto, deletePhoto, compressImage } from '../core/photo-store.js';
 
 let root = null;
@@ -42,6 +42,9 @@ export function render(el) {
         <input type="file" accept="image/*" multiple data-photo hidden />
       </label>
       <div class="photos" id="photos"></div>
+
+      <label>${esc(QUIZ_HOW_QUESTION)}</label>
+      <textarea name="quizhow" placeholder="${esc(QUIZ_HOW_HINT)}"></textarea>
 
       <label>When</label>
       <input name="date" type="date" value="${dayKey()}" max="${dayKey()}" />
@@ -139,7 +142,7 @@ function save() {
         workMs: minutes * 60000,
         overspillMs: 0,
         reflectMs: 0,
-        reflection: { answers: [{ question: EXTRA_LEARNT_QUESTION, answer: learnt }], photos: photos.map((p) => p.id), ratings: {} },
+        reflection: { answers: [{ question: EXTRA_LEARNT_QUESTION, answer: learnt }], photos: photos.map((p) => p.id), ratings: {}, ...(val('quizhow') ? { quizHow: val('quizhow') } : {}) },
       }],
       breaks: [],
       runtime: { index: 1, phase: 'done' },

@@ -41,6 +41,7 @@ async function gh(path, opts = {}) {
       Authorization: `Bearer ${token}`,
       'X-GitHub-Api-Version': '2022-11-28',
       ...(opts.body ? { 'Content-Type': 'application/json' } : {}),
+      ...(opts.headers || {}),
     },
   });
   if (res.status === 401 || res.status === 403) throw new Error('GitHub token was refused. Check it in Settings.');
@@ -92,6 +93,28 @@ export async function pushNewEntries(entryText) {
       store.update((d) => { d.bridged = [...new Set([...(d.bridged || []), b.id])]; });
     }
   }
+}
+
+// A picture for a recall question: a path in the repo (questions branch first, then main).
+// Kept in the browser's cache so it still shows offline.
+const IMAGE_CACHE = 'lockin-recall-images';
+export async function repoImageUrl(path) {
+  const key = `https://lockin.local/${path}`;
+  const cache = await caches.open(IMAGE_CACHE).catch(() => null);
+  const hit = cache && await cache.match(key);
+  if (hit) return URL.createObjectURL(await hit.blob());
+  if (!bridgeConfig()) return null;
+  const clean = path.replace(/^\/+/, '').split('/').map(encodeURIComponent).join('/');
+  for (const ref of [RECALL_BRANCH, 'main']) {
+    const res = await gh(`/contents/${clean}?ref=${encodeURIComponent(ref)}`, { headers: { Accept: 'application/vnd.github.raw+json' } });
+    if (res.ok) {
+      const blob = await res.blob();
+      if (cache) await cache.put(key, new Response(blob)).catch(() => {});
+      return URL.createObjectURL(blob);
+    }
+    if (res.status !== 404) break;
+  }
+  return null;
 }
 
 // recall.md from the routine's branch (or main, if the routine was allowed to push there).

@@ -39,4 +39,25 @@ const due = dueToday(qs, {}, '2026-12-13');
 assert.equal(due.length, 2);
 assert.equal(due[0].answer, 'Paani'); // oldest first
 
+// Picture questions: Image is optional; same question text with different pictures stays separate.
+{
+  const pics = parseRecallDoc(`Q: What aircraft is this?
+A: Avro Lancaster
+Learnt: 2026-12-13
+Category: Extra · RAF Museum
+Entry: e1
+Image: journal/2026-12-13/e1-1.jpg
+---
+Q: What aircraft is this?
+A: Supermarine Spitfire
+Learnt: 2026-12-13
+Entry: e1
+Image: images/spitfire.jpg
+---`);
+  assert.equal(pics.length, 2);
+  assert.equal(pics[0].image, 'journal/2026-12-13/e1-1.jpg');
+  assert.notEqual(pics[0].id, pics[1].id);
+  assert.equal(qs[0].image, '');
+}
+
 console.log('recall: all tests passed');

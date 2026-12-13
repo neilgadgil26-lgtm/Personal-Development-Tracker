@@ -5,7 +5,7 @@
 import { store } from '../core/store.js';
 import { go } from '../core/router.js';
 import { esc, formatClock, toast, uid } from '../core/ui.js';
-import { RATING_LEVELS } from '../core/defaults.js';
+import { RATING_LEVELS, QUIZ_HOW_QUESTION, QUIZ_HOW_HINT } from '../core/defaults.js';
 import * as S from '../logic/session.js';
 import { questionsFor } from '../logic/reflection.js';
 import { elapsedMs, createTicker } from '../timer/timer.js';
@@ -76,6 +76,10 @@ function draw(s, b) {
           </label>
           <div class="photos" id="photos"></div>` : ''}
       </div>`).join('')}
+    <div class="card">
+      <div class="q">${esc(QUIZ_HOW_QUESTION)}</div>
+      <textarea data-q="quizHow" placeholder="${esc(QUIZ_HOW_HINT)}">${esc(state.answers.quizHow || '')}</textarea>
+    </div>
     <div class="card">
       <h3>How did it go?</h3>
       <div class="ratings">
@@ -189,6 +193,8 @@ function complete() {
     photos: [...state.photos],
     ratings: { ...state.ratings },
   };
+  const quizHow = (state.answers.quizHow || '').trim();
+  if (quizHow) reflection.quizHow = quizHow;
   store.update(() => S.completeReflection(s, reflection));
   localStorage.removeItem(draftKey(b.id));
   go('run');

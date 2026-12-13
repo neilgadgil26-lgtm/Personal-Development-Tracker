@@ -6,6 +6,7 @@ import { esc, dayKey, toast } from '../core/ui.js';
 import { dueToday, countDueOn, addDays } from '../logic/recall.js';
 import { recallBank, syncNow, onStatusChange } from '../sync/sync.js';
 import { isConnected } from '../sync/google-auth.js';
+import { repoImageUrl } from '../sync/github-bridge.js';
 
 let root = null;
 let revealed = false;
@@ -43,6 +44,7 @@ function draw() {
       <p class="muted">${due.length} to go today${done ? ` · ${session.right} got, ${session.missed} missed` : ''}</p>
       <div class="card recall-card">
         <div class="run-cat">${esc(q.category || 'Recall')} · learnt ${esc(niceDate(q.learnt))}</div>
+        ${q.image ? '<div class="recall-img" id="qimg"><span class="muted small">Loading picture…</span></div>' : ''}
         <div class="recall-q">${esc(q.question)}</div>
         ${revealed ? `
           <div class="answer recall-a">${esc(q.answer)}</div>
@@ -66,6 +68,25 @@ function draw() {
       <p class="muted small">Claude writes new questions every night at 2am from your reflections. To get them sooner, open your Lock In routine and tap “Run now”, then come back and tap “Check for new questions”. Questions from today come back tomorrow.</p>
     </div>
   `;
+  if (q?.image) showImage(q.image);
+}
+
+let imgUrl = null;
+async function showImage(src) {
+  const box = root.querySelector('#qimg');
+  if (!box) return;
+  let url = /^https?:\/\//.test(src) ? src : null;
+  if (!url) {
+    try { url = await repoImageUrl(src); } catch { url = null; }
+    if (imgUrl) URL.revokeObjectURL(imgUrl);
+    imgUrl = url;
+  }
+  if (!root.contains(box)) return;
+  box.innerHTML = url
+    ? `<img src="${esc(url)}" alt="Picture for this question" />`
+    : '<span class="muted small">Couldn’t load the picture. Check your connection.</span>';
+  const img = box.querySelector('img');
+  if (img) img.onerror = () => { box.innerHTML = '<span class="muted small">Couldn’t load the picture.</span>'; };
 }
 
 function tomorrowLine(bank, today) {

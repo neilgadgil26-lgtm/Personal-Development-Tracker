@@ -48,3 +48,7 @@ export const MOTIVATION = [
   'Consistency, not intensity. Go.',
   'Do the little thing, and do it well.',
 ];
+
+// Optional on every reflection and extra: read by the nightly routine when it writes that entry's questions.
+export const QUIZ_HOW_QUESTION = 'How would you like to be quizzed on this?';
+export const QUIZ_HOW_HINT = 'Optional. e.g. Show me pictures of the aircraft and ask me to name them';

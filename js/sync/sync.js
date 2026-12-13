@@ -119,7 +119,7 @@ async function uploadNewPhotos(folderId) {
   }
 }
 
-function entryText(s, b) {
+export function entryText(s, b) {
   const date = new Date(`${s.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const name = [b.categoryName, b.subcategoryName].filter(Boolean).join(' · ');
   const lines = [
@@ -130,6 +130,7 @@ function entryText(s, b) {
   b.reflection.answers.filter((a) => a.answer).forEach((a) => lines.push(`Q: ${a.question}`, `A: ${a.answer}`));
   const r = Object.entries(b.reflection.ratings || {});
   if (r.length) lines.push(`Ratings: ${r.map(([m, l]) => `${m}: ${l}`).join('; ')}`);
+  if (b.reflection.quizHow) lines.push(`Quiz me: ${b.reflection.quizHow}`);
   lines.push(`[entry ${b.id}]`);
   return `${lines.join('\n')}\n`;
 }
