@@ -1,7 +1,7 @@
 // Recall: today's questions (written by the 2am Claude task into the Recall Doc), one at a time,
 // with click-to-reveal answers. Each question returns 1, 3 and 7 days after it was learnt.
-// A missed question comes back again in the same sitting (after one other question, or straight
-// away if there's nothing else) until you get it. You can delete a question, saying why; deletions
+// A missed question comes back at the end, once every other question has been asked, and keeps
+// coming back (in the order missed) until you get it. You can delete a question, saying why; deletions
 // go to the recall repo so the nightly routine learns what not to write.
 // "Generate now" opens Claude with the daily prompt ready to send, for when you want questions sooner.
 import { store } from '../core/store.js';
@@ -19,8 +19,8 @@ let unsub = null;
 
 export const DELETE_REASONS = ['Too easy', 'Unclear or ambiguous', 'Not worth knowing', 'Answer is wrong', 'Too many like it'];
 
-// Missed questions waiting to be asked again today: { day, n, items: [{ id, at }] }.
-// n counts answers given today; a retry is asked once n reaches its `at`.
+// Missed questions waiting to be asked again today: { day, n, items: [{ id }], right, missed },
+// in the order they'll be asked.
 const RETRY_KEY = 'pdt.recallRetry';
 function retryState() {
   const r = JSON.parse(localStorage.getItem(RETRY_KEY) || 'null');
@@ -32,14 +32,13 @@ export function retriesLeft() {
   return retryState().items.filter((it) => ids.has(it.id)).length;
 }
 
-// The question to show now: a retry that's ready, else the next due one, else any retry left.
+// The question to show now: the next due one, then the missed ones once all of those are done.
 function current() {
   const bank = recallBank();
   const due = dueToday(bank, reviewsById(), dayKey());
   const r = retryState();
   const retries = r.items.map((it) => ({ ...it, q: bank.find((q) => q.id === it.id) })).filter((it) => it.q);
-  const ready = retries.find((it) => it.at <= r.n);
-  const pick = ready || (due.length ? null : retries[0]);
+  const pick = due.length ? null : retries[0];
   const q = pick ? { ...pick.q, retry: true } : due[0] || null;
   return { q, left: due.length + retries.length, bank };
 }
@@ -156,7 +155,7 @@ function record(gotIt) {
   });
   const r = retryState();
   r.items = r.items.filter((it) => it.id !== q.id);
-  if (!gotIt) r.items.push({ id: q.id, at: r.n + 2 }); // back after one other question
+  if (!gotIt) r.items.push({ id: q.id }); // back at the end of the queue
   r.n += 1;
   if (gotIt) r.right += 1; else r.missed += 1;
   saveRetry(r);

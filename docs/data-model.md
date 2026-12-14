@@ -69,8 +69,8 @@ The app creates three things in the personal Google Drive (it can't see anything
 
 ## Recall retries and deleted questions
 
-- A missed question is asked again in the same sitting, after one other question (straight away if
-  nothing else is left), until you get it. The retry queue and today's tally are kept in
+- A missed question is asked again at the end, once every other question has been asked, and keeps
+  coming back until you get it. The retry queue and today's tally are kept in
   localStorage (`pdt.recallRetry`); retry answers are stored as reviews with `retry: true`.
 - Deleting a question sets `recall[i].deleted = { date, reason, question, answer, category, entry, image }`.
   It drops out of the bank on every device (a deletion on either side survives a merge), and is
