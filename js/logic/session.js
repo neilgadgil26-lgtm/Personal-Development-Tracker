@@ -217,6 +217,88 @@ export function endSession(s) {
   s.endedAt = new Date().toISOString();
 }
 
+// ---------------------------------------------------------------------------
+// Changing a session while it runs: reorder what's still to come, change its time, and bring back
+// something that was skipped. Blocks before runtime.index are finished (done or skipped); the
+// current block can only be moved while it hasn't been started.
+
+export function editableFrom(s) {
+  const { index, phase } = s.runtime;
+  return phase === 'ready' || phase === 'done' ? index : index + 1;
+}
+
+// Keep each category's open-time reflection after the last of that category's open-time subtasks.
+function placeReflections(s) {
+  const from = editableFrom(s);
+  s.blocks.slice(from).filter((b) => b.kind === 'category-reflection').forEach((cr) => {
+    const i = s.blocks.indexOf(cr);
+    let last = -1;
+    s.blocks.forEach((b, j) => {
+      if (j >= from && b.kind === 'subtask' && b.openTime && b.categoryId === cr.categoryId) last = j;
+    });
+    if (last > i) {
+      s.blocks.splice(i, 1);
+      s.blocks.splice(last, 0, cr); // last shifted down by one after removing cr
+    }
+  });
+}
+
+// dir: -1 earlier, +1 later. Only among blocks still to come.
+export function moveBlock(s, blockId, dir) {
+  const from = editableFrom(s);
+  const i = s.blocks.findIndex((b) => b.id === blockId);
+  const j = i + dir;
+  if (i < from || j < from || j >= s.blocks.length) return false;
+  [s.blocks[i], s.blocks[j]] = [s.blocks[j], s.blocks[i]];
+  placeReflections(s);
+  return true;
+}
+
+// New time for a block still to come, or the current one while its timer runs. For open-time
+// subtasks it changes the soft target instead.
+export function setBlockMinutes(s, blockId, minutes, rules) {
+  const i = s.blocks.findIndex((b) => b.id === blockId);
+  const b = s.blocks[i];
+  if (!b || !(minutes > 0) || b.kind === 'category-reflection') return false;
+  const running = i === s.runtime.index && s.runtime.phase === 'work';
+  if (i < editableFrom(s) && !running) return false;
+  if (b.openTime) { b.targetMinutes = minutes; return true; }
+  b.plannedMinutes = minutes;
+  if (running) b.reflectMinutes = reflectionMinutes(minutes, rules);
+  return true;
+}
+
+// Bring a skipped block back as the next thing to do. Time already spent on it is kept (carryMs)
+// and its planned time becomes what was left of it, at least 5 minutes.
+export function reviveBlock(s, blockId) {
+  const i = s.blocks.findIndex((b) => b.id === blockId);
+  const b = s.blocks[i];
+  if (!b || b.status !== 'skipped' || i >= s.runtime.index) return false;
+  const wasDone = s.runtime.phase === 'done';
+  const spent = (b.workMs || 0) + (b.overspillMs || 0) + (b.reflectMs || 0);
+  s.blocks.splice(i, 1);
+  s.runtime = { ...s.runtime, index: s.runtime.index - 1 };
+  Object.assign(b, {
+    status: 'pending', carryMs: (b.carryMs || 0) + spent, workMs: 0, overspillMs: 0, reflectMs: 0, overspilled: false,
+  });
+  delete b.skipReason; delete b.endedAt; delete b.startedAt; delete b.reflectMinutes;
+  if (!b.openTime && b.plannedMinutes != null) {
+    b.plannedMinutes = Math.max(5, Math.round(b.plannedMinutes - spent / 60000));
+  }
+  if (wasDone) s.runtime = { index: s.runtime.index, phase: 'ready', accMs: 0, runningSince: null, onBreak: null };
+  s.blocks.splice(editableFrom(s), 0, b);
+  // An open-time subtask needs a reflection to come after it.
+  if (b.kind === 'subtask' && b.openTime
+    && !s.blocks.slice(editableFrom(s)).some((x) => x.kind === 'category-reflection' && x.categoryId === b.categoryId)) {
+    s.blocks.push({
+      id: uid(), kind: 'category-reflection', categoryId: b.categoryId, categoryName: b.categoryName,
+      plannedMinutes: null, openTime: false, status: 'pending', workMs: 0, overspillMs: 0, reflectMs: 0,
+    });
+  }
+  placeReflections(s);
+  return true;
+}
+
 // For a logged-after session that is stopped early: keep the activities already reflected on and
 // drop the rest. If none were, it is kept as an empty "cancelled" session rather than deleted, so
 // a copy already synced to Google can't bring it back (sessions merge by id, newer end wins).

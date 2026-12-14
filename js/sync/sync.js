@@ -11,11 +11,13 @@ import { parseRecallDoc } from '../logic/recall.js';
 import { uploadPhoto, placeInJournal } from './photos.js';
 import { blockMinutes } from '../logic/stats.js';
 import { formatMinutes } from '../core/ui.js';
-import { bridgeConfig, pushNewEntries, readRecallText } from './github-bridge.js';
+import { bridgeConfig, pushNewEntries, pushDeletions, readRecallText } from './github-bridge.js';
 
 export const RECALL_BANK_KEY = 'pdt.recallBank';
+// Today's question bank, without the questions you deleted.
 export function recallBank() {
-  return JSON.parse(localStorage.getItem(RECALL_BANK_KEY) || '[]');
+  const deleted = new Set((store.data?.recall || []).filter((r) => r.deleted).map((r) => r.id));
+  return JSON.parse(localStorage.getItem(RECALL_BANK_KEY) || '[]').filter((q) => !deleted.has(q.id));
 }
 
 let state = 'signed-out';
@@ -77,6 +79,7 @@ export async function syncNow() {
     if (bridgeConfig()) {
       try {
         await pushNewEntries(entryText);
+        await pushDeletions();
         recallText += `\n---\n${await readRecallText()}`;
         bridgeError = '';
       } catch (e) {

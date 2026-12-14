@@ -47,3 +47,15 @@ function finishedCount(x) { return x.blocks.filter((b) => b.status === 'done').l
 }
 
 console.log('merge: all tests passed');
+
+// A question deleted on one device stays deleted, even if the other copy has more reviews.
+{
+  const del = { date: '2026-12-14', reason: 'Too easy', question: 'q' };
+  const mm = mergeData(
+    { ...base, recall: [{ id: 'q1', reviews: [], deleted: del }] },
+    { ...base, recall: [{ id: 'q1', reviews: [{ date: '2026-12-13', gotIt: true }, { date: '2026-12-14', gotIt: true }] }] },
+  );
+  assert.deepEqual(mm.recall[0].deleted, del);
+  assert.equal(mm.recall[0].reviews.length, 2);
+}
+console.log('merge: deletion tests passed');

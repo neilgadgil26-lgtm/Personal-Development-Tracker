@@ -226,3 +226,18 @@ details.log summary { cursor: pointer; font-weight: 600; }
 
 .recall-img { margin: 10px 0 4px; border-radius: 12px; overflow: hidden; background: var(--bg, #eef6ff); min-height: 60px; display: flex; align-items: center; justify-content: center; }
 .recall-img img { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
+
+.recall-retry { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: #fde8e8; color: #b42318; }
+.recall-delete { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.recall-delete .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
+.recall-delete .chips .btn { width: auto; padding: 8px 12px; font-size: 14px; }
+
+.queue-head { display: flex; justify-content: space-between; align-items: center; }
+.queue-head .btn { width: auto; padding: 6px 10px; font-size: 14px; }
+.queue-item { align-items: center; gap: 8px; }
+.queue-item.skipped { text-decoration: none; }
+.queue-item.skipped > span:first-child { text-decoration: line-through; }
+.queue-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.btn-mini { width: auto; padding: 4px 10px; font-size: 13px; min-height: 0; }
+.btn-mini[disabled] { opacity: 0.35; }
+.time-input.mini { width: 72px; padding: 4px 6px; font-size: 14px; }

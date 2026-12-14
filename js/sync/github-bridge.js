@@ -3,6 +3,7 @@
 //
 //   main branch:          journal/YYYY-MM-DD/<entry id>.md   (one file per reflection, written by the app)
 //                         journal/YYYY-MM-DD/<entry id>-1.jpg (its note photos)
+//                         feedback/deleted/<date>-<id>.md     (questions you deleted, and why)
 //   claude/recall branch: recall.md                           (questions, written by the routine)
 //
 // The token is a fine-grained GitHub token limited to that one repo (Contents: read and write).
@@ -92,6 +93,27 @@ export async function pushNewEntries(entryText) {
       await createFile(`${dir}/${b.id}.md`, b64FromText(text), `Reflection ${s.date}`);
       store.update((d) => { d.bridged = [...new Set([...(d.bridged || []), b.id])]; });
     }
+  }
+}
+
+// Questions you deleted, with why, so the nightly routine can learn what not to write.
+// One file each: feedback/deleted/<date>-<question id>.md on main.
+export async function pushDeletions() {
+  const done = new Set(store.data.bridged || []);
+  for (const r of store.data.recall || []) {
+    const del = r.deleted;
+    if (!del || done.has(`del:${r.id}`)) continue;
+    const lines = [
+      `Deleted: ${del.date}`,
+      `Reason: ${del.reason || 'none given'}`,
+      `Q: ${del.question || ''}`,
+      `A: ${del.answer || ''}`,
+      `Category: ${del.category || ''}`,
+      `Entry: ${del.entry || ''}`,
+    ];
+    if (del.image) lines.push(`Image: ${del.image}`);
+    await createFile(`feedback/deleted/${del.date}-${r.id}.md`, b64FromText(`${lines.join('\n')}\n`), `Deleted question ${del.date}`);
+    store.update((d) => { d.bridged = [...new Set([...(d.bridged || []), `del:${r.id}`])]; });
   }
 }
 

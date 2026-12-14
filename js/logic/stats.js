@@ -4,7 +4,8 @@ import { RATING_LEVELS } from '../core/defaults.js';
 import { dayKey } from '../core/ui.js';
 
 export function blockMinutes(b) {
-  return ((b.workMs || 0) + (b.overspillMs || 0) + (b.reflectMs || 0)) / 60000;
+  // carryMs: time spent on a block before it was skipped and brought back.
+  return ((b.workMs || 0) + (b.overspillMs || 0) + (b.reflectMs || 0) + (b.carryMs || 0)) / 60000;
 }
 
 export function minutesOnDay(sessions, day) {

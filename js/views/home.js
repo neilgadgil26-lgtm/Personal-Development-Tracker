@@ -7,6 +7,7 @@ import { isConnected } from '../sync/google-auth.js';
 import { recallBank } from '../sync/sync.js';
 import { dueToday } from '../logic/recall.js';
 import { dropUnreflected } from '../logic/session.js';
+import { retriesLeft } from './recall.js';
 
 const TAGLINES = [
   'Ready to lock in?',
@@ -23,7 +24,7 @@ export function render(root) {
   const today = minutesOnDay(main, dayKey());
   const sessionsToday = main.filter((s) => s.date === dayKey() && s.blocks.length).length;
   const reviews = Object.fromEntries((store.data.recall || []).map((r) => [r.id, r.reviews || []]));
-  const dueCount = dueToday(recallBank(), reviews, dayKey()).length;
+  const dueCount = dueToday(recallBank(), reviews, dayKey()).length + retriesLeft();
 
   root.innerHTML = `
     <section class="hero">

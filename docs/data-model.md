@@ -66,3 +66,20 @@ The app creates three things in the personal Google Drive (it can't see anything
   was entered. It starts in the `reflect` phase and goes through each block's reflection in turn
   (same questions as a live session). It counts in the main totals and target ratios.
 - Stopping part way keeps the activities already reflected on and drops the rest.
+
+## Recall retries and deleted questions
+
+- A missed question is asked again in the same sitting, after one other question (straight away if
+  nothing else is left), until you get it. The retry queue and today's tally are kept in
+  localStorage (`pdt.recallRetry`); retry answers are stored as reviews with `retry: true`.
+- Deleting a question sets `recall[i].deleted = { date, reason, question, answer, category, entry, image }`.
+  It drops out of the bank on every device (a deletion on either side survives a merge), and is
+  pushed to the recall repo as `feedback/deleted/<date>-<id>.md`, which the nightly routine reads
+  to learn what not to write.
+
+## Changing a running session
+
+- Blocks still to come can be moved up or down and given a new time (for open-time subtasks, a new
+  target). The running block's time can change too; its reflection length is recalculated.
+- A skipped block can be brought back: it moves to be next, its earlier time is kept in `carryMs`
+  (counted in totals) and its planned time becomes what was left, at least 5 minutes.

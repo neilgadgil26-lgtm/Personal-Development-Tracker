@@ -4,7 +4,7 @@
 // and hand the timer to the iPhone Clock (rings when locked) or open the Windows Clock.
 import { store } from '../core/store.js';
 import { go } from '../core/router.js';
-import { esc, formatMinutes, formatClock } from '../core/ui.js';
+import { esc, formatMinutes, formatClock, parseMinutes, toast } from '../core/ui.js';
 import * as S from '../logic/session.js';
 import { nextLine } from '../logic/motivation.js';
 import { elapsedMs, createTicker } from '../timer/timer.js';
@@ -20,12 +20,15 @@ let stopTicker = null;
 let countdownTimer = null;
 let lastPhaseKey = '';
 let motivation = '';
+let editing = false; // "Change order or times" open on the queue
 
 export function render(el, params) {
   root = el;
   lastPhaseKey = '';
   motivation = nextLine();
+  editing = false;
   root.addEventListener('click', onClick);
+  root.addEventListener('change', onTimeChange);
   const s = store.activeSession();
   if (s && params.start && s.runtime.phase === 'ready') {
     history.replaceState(null, '', '#/run');
@@ -73,7 +76,7 @@ function draw() {
   const b = S.currentBlock(s);
   document.body.classList.toggle('alarm-flash', rt.phase === 'alarm');
 
-  if (rt.phase === 'done') { root.innerHTML = doneHtml(s); release(); alarm.cancel(); return; }
+  if (rt.phase === 'done') { root.innerHTML = doneHtml(s) + queueHtml(s); release(); alarm.cancel(); return; }
   if (rt.phase === 'reflect') { go('reflect'); return; }
 
   if (rt.phase === 'work' || rt.phase === 'overspill') {
@@ -210,19 +213,55 @@ function doneHtml(s) {
   `;
 }
 
+function blockName(b) {
+  return b.kind === 'subtask' ? `${b.categoryName} · ${b.subcategoryName}` : b.kind === 'category-reflection' ? `${b.categoryName} · reflection` : b.categoryName;
+}
+
+// What's left of the session, with skipped blocks that can be brought back. "Change order or
+// times" lets you move what's still to come up or down and change its time, including the block
+// whose timer is running.
 function queueHtml(s) {
-  if (s.runtime.phase === 'done') return '';
+  const rt = s.runtime;
+  const skipped = s.blocks.some((b) => b.status === 'skipped');
+  if (rt.phase === 'done' && !skipped) return '';
+  const from = S.editableFrom(s);
+  const last = s.blocks.length - 1;
   return `
     <div class="queue">
-      <h3>This session</h3>
+      <div class="queue-head">
+        <h3>This session</h3>
+        ${rt.phase === 'done' ? '' : `<button class="btn btn-ghost" data-act="edit">${editing ? 'Done' : 'Change order or times'}</button>`}
+      </div>
       ${s.blocks.map((b, i) => {
-        const cls = i === s.runtime.index ? 'current' : b.status === 'done' || b.status === 'skipped' ? 'done' : '';
-        const name = b.kind === 'subtask' ? `${b.categoryName} · ${b.subcategoryName}` : b.kind === 'category-reflection' ? `${b.categoryName} · reflection` : b.categoryName;
-        const time = b.kind === 'category-reflection' ? '' : b.openTime ? 'open' : formatMinutes(b.plannedMinutes);
-        return `<div class="queue-item ${cls}"><span>${esc(name)}</span><span>${b.status === 'skipped' ? 'skipped' : time}</span></div>`;
+        const cls = i === rt.index && rt.phase !== 'done' ? 'current' : b.status === 'done' || b.status === 'skipped' ? 'done' : '';
+        const time = b.kind === 'category-reflection' ? '' : b.openTime ? (b.targetMinutes ? `open · ~${formatMinutes(b.targetMinutes)}` : 'open') : formatMinutes(b.plannedMinutes);
+        let right = esc(b.status === 'skipped' ? 'skipped' : time);
+        if (b.status === 'skipped') {
+          right = `<span class="muted">skipped</span> <button class="btn btn-mini" data-revive="${esc(b.id)}">Bring back</button>`;
+        } else if (editing && b.kind !== 'category-reflection') {
+          const running = i === rt.index && rt.phase === 'work';
+          const canTime = i >= from || running;
+          const canMove = i >= from;
+          right = `
+            ${canTime ? `<input class="time-input mini" data-time="${esc(b.id)}" value="${esc(formatMinutes(b.openTime ? (b.targetMinutes || 0) : b.plannedMinutes))}" aria-label="Time for ${esc(blockName(b))}" />` : right}
+            ${canMove ? `
+              <button class="btn btn-mini" data-move="${esc(b.id)}" data-dir="-1" ${i <= from ? 'disabled' : ''} aria-label="Move earlier">↑</button>
+              <button class="btn btn-mini" data-move="${esc(b.id)}" data-dir="1" ${i >= last ? 'disabled' : ''} aria-label="Move later">↓</button>` : ''}`;
+        }
+        return `<div class="queue-item ${cls} ${b.status === 'skipped' ? 'skipped' : ''}"><span>${esc(blockName(b))}</span><span class="queue-right">${right}</span></div>`;
       }).join('')}
+      ${editing ? '<p class="muted small">Times are the whole block, including reflection. Open-time subtasks take a rough target.</p>' : ''}
     </div>
   `;
+}
+
+function onTimeChange(e) {
+  const id = e.target.dataset.time;
+  if (!id) return;
+  const mins = parseMinutes(e.target.value);
+  if (!mins) { toast('Enter a time like 45 or 1h 30m'); draw(); return; }
+  mutate((s) => S.setBlockMinutes(s, id, mins, store.data.settings.reflectionRules));
+  draw();
 }
 
 function updateClock() {
@@ -284,12 +323,17 @@ function startNow() {
 }
 
 function onClick(e) {
+  const mv = e.target.closest('[data-move]');
+  if (mv) { mutate((x) => S.moveBlock(x, mv.dataset.move, +mv.dataset.dir)); draw(); return; }
+  const rv = e.target.closest('[data-revive]');
+  if (rv) { mutate((x) => S.reviveBlock(x, rv.dataset.revive)); toast('Brought back. It’s up next.'); draw(); return; }
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (!act) return;
   const s = session();
   alarm.unlockAudio();
   switch (act) {
     case 'home': go('home'); break;
+    case 'edit': editing = !editing; draw(); break;
     case 'go': beginCountdown(); break;
     case 'break': mutate(S.startBreak); draw(); break;
     case 'endbreak': mutate(S.endBreak); draw(); break;

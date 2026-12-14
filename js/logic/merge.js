@@ -3,7 +3,8 @@
 // - Sessions: union by id. If both have the same session, keep the one with more blocks finished
 //   (this device's copy always wins for the session it is running right now).
 // - Settings: whichever side changed them most recently. Untouched defaults never win.
-// - Recall questions, photos and journal marks: union by id; for the same question, the copy with more reviews.
+// - Recall questions, photos and journal marks: union by id; for the same question, the copy with more
+//   reviews, and a question deleted on either device stays deleted.
 // - draft and activeSessionId belong to this device only.
 
 const finished = (s) => (s.blocks || []).filter((b) => b.status === 'done' || b.status === 'skipped').length;
@@ -50,8 +51,11 @@ export function mergeData(local, remote) {
     settings,
     settingsUpdatedAt: useRemoteSettings ? remote.settingsUpdatedAt : local.settingsUpdatedAt,
     sessions,
-    recall: unionBy(local.recall, remote.recall, (q) => q.id,
-      (l, r) => ((r.reviews || []).length > (l.reviews || []).length ? r : l)),
+    recall: unionBy(local.recall, remote.recall, (q) => q.id, (l, r) => {
+      const pick = (r.reviews || []).length > (l.reviews || []).length ? r : l;
+      const deleted = l.deleted || r.deleted; // a deletion on either device sticks
+      return deleted && !pick.deleted ? { ...pick, deleted } : pick;
+    }),
     photos: unionBy(local.photos, remote.photos, (p) => p.id, (l, r) => (l.driveId ? l : r)),
     journaled: [...new Set([...(local.journaled || []), ...(remote.journaled || [])])],
     bridged: [...new Set([...(local.bridged || []), ...(remote.bridged || [])])],
