@@ -5,7 +5,7 @@ import { store } from '../core/store.js';
 import { go } from '../core/router.js';
 import { esc, parseMinutes, toast, uid, dayKey } from '../core/ui.js';
 import { EXTRA_CATEGORY_ID } from '../core/defaults.js';
-import { retroSession } from '../logic/session.js';
+import { retroSession, dropUnreflected } from '../logic/session.js';
 
 let root = null;
 let rows = [];
@@ -22,8 +22,21 @@ export function render(el) {
         <p>${active.retro ? 'You have a logged session waiting for its reflection.' : 'A session is still running.'}
         Finish it first, then come back to log another.</p>
         <button class="btn btn-primary btn-block" data-act="resume">${active.retro ? 'Finish the reflection' : 'Resume current session'}</button>
+        ${active.retro ? '<button class="btn btn-ghost btn-block" data-act="discard" style="margin-top:8px">Discard it and start a new one</button>' : ''}
       </div>`;
-    root.addEventListener('click', (e) => { if (e.target.closest('[data-act=resume]')) go('run'); });
+    root.addEventListener('click', (e) => {
+      if (e.target.closest('[data-act=resume]')) go('run');
+      if (e.target.closest('[data-act=discard]')) {
+        const kept = active.blocks.filter((b) => b.status === 'done').length;
+        const msg = kept
+          ? `Discard it? The ${kept} activit${kept === 1 ? 'y' : 'ies'} you’ve already reflected on will be kept.`
+          : 'Discard this logged session? Nothing from it will be saved.';
+        if (!confirm(msg)) return;
+        active.blocks.forEach((b) => localStorage.removeItem(`pdt.reflectDraft.${b.id}`));
+        store.update((d) => { dropUnreflected(d, active.id); });
+        go('log');
+      }
+    });
     return;
   }
   rows = [blankRow()];
@@ -68,7 +81,7 @@ function draw() {
           </select>
           ${r.subcategoryId === '__new' ? `<input data-f="newSub" value="${esc(r.newSub)}" placeholder="New sub-category name" style="margin-top:8px" />` : ''}` : ''}
         <label>What exactly did you do? <span class="muted">(optional)</span></label>
-        <input data-f="description" value="${esc(r.description)}" placeholder="e.g. Chapter 4 of the thermodynamics notes" />
+        <input data-f="description" maxlength="300" value="${esc(r.description)}" placeholder="e.g. Chapter 4 of the thermodynamics notes" />
         <label>Time spent</label>
         <input data-f="mins" class="time-input" value="${esc(r.mins)}" placeholder="1h 30m or 90" />
       </div>`;

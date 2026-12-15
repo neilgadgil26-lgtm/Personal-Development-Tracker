@@ -60,11 +60,14 @@ function draw(s, b) {
     : b.kind === 'category-reflection' ? `${b.categoryName} · open-time subtasks` : b.categoryName;
 
   const n = s.blocks.length;
+  // A logged-afterwards session has no clock, so its header scrolls away instead of sticking,
+  // and a long description is cut to a few lines (tap to see it all).
   const header = s.retro ? `
-    <div class="reflect-timer">
+    <div class="reflect-timer retro">
       <div class="run-cat">${esc(title)}</div>
       <div class="phase-label small">Logged afterwards · ${esc(formatMinutes(b.workMs / 60000))}${n > 1 ? ` · activity ${s.runtime.index + 1} of ${n}` : ''}</div>
-      ${b.description ? `<div class="muted small">${esc(b.description)}</div>` : ''}
+      ${b.description ? `<div class="muted small reflect-desc" data-act="moredesc">${esc(b.description)}</div>` : ''}
+      <button class="btn btn-ghost small" data-act="cancel">Cancel this logged session</button>
     </div>` : `
     <div class="reflect-timer">
       <div class="run-cat">${esc(title)}</div>
@@ -168,6 +171,8 @@ async function onFile(e) {
 }
 
 function onClick(e) {
+  const desc = e.target.closest('[data-act=moredesc]');
+  if (desc) { desc.classList.toggle('open'); return; }
   const t = e.target.closest('button');
   if (!t) return;
   if (t.dataset.metric) {

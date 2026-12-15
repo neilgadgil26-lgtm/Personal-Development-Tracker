@@ -241,3 +241,8 @@ details.log summary { cursor: pointer; font-weight: 600; }
 .btn-mini { width: auto; padding: 4px 10px; font-size: 13px; min-height: 0; }
 .btn-mini[disabled] { opacity: 0.35; }
 .time-input.mini { width: 72px; padding: 4px 6px; font-size: 14px; }
+
+.reflect-timer.retro { position: static; }
+.reflect-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; cursor: pointer; text-align: left; margin-top: 4px; }
+.reflect-desc.open { display: block; -webkit-line-clamp: unset; }
+.run-desc { overflow-wrap: anywhere; }
