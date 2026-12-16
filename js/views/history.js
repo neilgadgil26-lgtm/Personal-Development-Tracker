@@ -1,8 +1,9 @@
 // History: time per day vs the 10h guideline, time split vs target ratios, most neglected category,
 // ratings, sub-category shares (of its category and of total), breaks, overspill and skips,
-// and a log of past reflections.
+// and a log of past reflections, where a block's logged time can be corrected afterwards.
 import { store } from '../core/store.js';
-import { esc, formatMinutes, toast } from '../core/ui.js';
+import { esc, formatMinutes, toast, parseMinutes } from '../core/ui.js';
+import { setBlockTotal } from '../logic/session.js';
 import { RATING_LEVELS } from '../core/defaults.js';
 import { CONFIG } from '../core/config.js';
 import * as St from '../logic/stats.js';
@@ -110,7 +111,8 @@ function draw() {
         </table>` : '<p class="muted">Nothing extra logged in this period. Add one from the home screen.</p>'}
     </div>
 
-    <h2>Reflections</h2>
+    <h2>Reflections and logged time</h2>
+    <p class="muted small">Open one to read it, or to change its time, e.g. if a timer was left running.</p>
     <div class="card">${reflectionLog(inRange)}</div>
     `}
   `;
@@ -163,25 +165,55 @@ function neglectRatings(categoryId, sessions) {
 function reflectionLog(sessions) {
   // Newest day first; a session logged afterwards sits on the day it happened.
   const list = [...sessions].sort((a, b) => b.date.localeCompare(a.date) || (b.createdAt || '').localeCompare(a.createdAt || ''));
-  const items = list.flatMap((s) => s.blocks.filter((b) => b.reflection).map((b) => ({ s, b })));
+  // Finished blocks only: reflected ones, and skipped ones that still logged some time.
+  const items = list.flatMap((s) => s.blocks
+    .filter((b) => (b.status === 'done' && b.reflection) || (b.status === 'skipped' && St.blockMinutes(b) > 0))
+    .map((b) => ({ s, b })));
   if (!items.length) return '<p class="muted">No reflections in this period.</p>';
   return items.map(({ s, b }) => {
-    const name = b.kind === 'subtask' ? `${b.categoryName} · ${b.subcategoryName}` : b.categoryName;
+    const name = b.kind === 'subtask' ? `${b.categoryName} · ${b.subcategoryName}`
+      : b.kind === 'category-reflection' ? `${b.categoryName} · reflection` : b.categoryName;
+    const mins = St.blockMinutes(b);
+    const corrected = b.originalMs != null && Math.round(b.originalMs / 60000) !== Math.round(mins)
+      ? ` · corrected from ${formatMinutes(b.originalMs / 60000)}` : '';
     const date = new Date(`${s.date}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
     return `
       <details class="log">
-        <summary>${esc(date)} · ${esc(name)} <span class="muted">${formatMinutes(St.blockMinutes(b))}${s.retro ? ' · logged afterwards' : ''}</span></summary>
+        <summary>${esc(date)} · ${esc(name)} <span class="muted">${formatMinutes(mins)}${s.retro ? ' · logged afterwards' : ''}${b.status === 'skipped' ? ' · skipped' : ''}${esc(corrected)}</span></summary>
+        <div class="time-fix">
+          <label class="small" for="fix-${esc(b.id)}">Time logged</label>
+          <input id="fix-${esc(b.id)}" class="time-input mini" data-fixtime="${esc(b.id)}" data-session="${esc(s.id)}" value="${esc(formatMinutes(mins))}" />
+          <button class="btn btn-mini" data-savetime="${esc(b.id)}">Save</button>
+        </div>
         ${b.description ? `<p class="muted small">${esc(b.description)}</p>` : ''}
-        ${b.reflection.answers.filter((a) => a.answer).map((a) => `
+        ${(b.reflection?.answers || []).filter((a) => a.answer).map((a) => `
           <div class="small"><strong>${esc(a.question)}</strong></div>
           <div class="answer">${esc(a.answer)}</div>`).join('')}
-        ${b.reflection.photos?.length ? `<p class="muted small">${b.reflection.photos.length} photo(s) of notes</p>` : ''}
-        ${Object.keys(b.reflection.ratings || {}).length ? `<p class="muted small">${Object.entries(b.reflection.ratings).map(([m, l]) => `${esc(m)}: ${esc(l)}`).join(' · ')}</p>` : ''}
+        ${b.reflection?.photos?.length ? `<p class="muted small">${b.reflection.photos.length} photo(s) of notes</p>` : ''}
+        ${Object.keys(b.reflection?.ratings || {}).length ? `<p class="muted small">${Object.entries(b.reflection.ratings).map(([m, l]) => `${esc(m)}: ${esc(l)}`).join(' · ')}</p>` : ''}
       </details>`;
   }).join('');
 }
 
+function saveTime(blockId) {
+  const input = root.querySelector(`[data-fixtime="${CSS.escape(blockId)}"]`);
+  const raw = input.value.trim();
+  const mins = /^0+\s*m?$/i.test(raw) ? 0 : parseMinutes(raw);
+  if (mins == null) { toast('Enter a time like 45, 1h 10m or 0'); return; }
+  const sessionId = input.dataset.session;
+  let changed = false;
+  store.update((d) => {
+    const s = d.sessions.find((x) => x.id === sessionId);
+    changed = s ? setBlockTotal(s, blockId, mins) : false;
+  });
+  toast(changed ? `Time changed to ${formatMinutes(mins)}` : 'That’s the time already logged');
+  draw();
+  root.querySelector(`[data-fixtime="${CSS.escape(blockId)}"]`)?.closest('details')?.setAttribute('open', '');
+}
+
 function onClick(e) {
+  const save = e.target.closest('[data-savetime]');
+  if (save) { saveTime(save.dataset.savetime); return; }
   const btn = e.target.closest('[data-range]');
   if (btn) { range = btn.dataset.range; draw(); return; }
   const col = e.target.closest('.col[data-day]');

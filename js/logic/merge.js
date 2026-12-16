@@ -14,7 +14,9 @@ function pickSession(local, remote, activeId) {
   const a = finished(local);
   const b = finished(remote);
   if (a !== b) return a > b ? local : remote;
-  if ((remote.endedAt || '') > (local.endedAt || '')) return remote;
+  // Same progress: the copy changed last wins (finishing it, or correcting its time afterwards).
+  const stamp = (x) => [x.endedAt || '', x.editedAt || ''].sort().pop();
+  if (stamp(remote) > stamp(local)) return remote;
   return local;
 }
 

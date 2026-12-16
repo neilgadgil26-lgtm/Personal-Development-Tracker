@@ -83,3 +83,10 @@ The app creates three things in the personal Google Drive (it can't see anything
   target). The running block's time can change too; its reflection length is recalculated.
 - A skipped block can be brought back: it moves to be next, its earlier time is kept in `carryMs`
   (counted in totals) and its planned time becomes what was left, at least 5 minutes.
+
+## Correcting logged time
+
+- History lets you change a finished block's logged time (e.g. a timer left running while away).
+  The difference comes off overspill first, then work, then earlier brought-back time, then
+  reflection, so totals and overspill stay consistent. The first original total is kept in
+  `originalMs`, and the session gets `editedAt` so the corrected copy wins when devices sync.

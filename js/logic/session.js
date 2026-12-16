@@ -317,3 +317,34 @@ export function finishSession(s) {
   s.status = 'complete';
   s.endedAt = new Date().toISOString();
 }
+
+// ---------------------------------------------------------------------------
+// Correcting a logged block's time afterwards (e.g. a timer left running while away).
+// The time is taken off overspill first, then work, then earlier (brought-back) time, then
+// reflection, so every total and the overspill figures stay consistent. The first original time
+// is kept in originalMs, and the session gets editedAt so the change wins when devices sync.
+export function blockTotalMs(b) {
+  return (b.workMs || 0) + (b.overspillMs || 0) + (b.reflectMs || 0) + (b.carryMs || 0);
+}
+
+export function setBlockTotal(session, blockId, minutes) {
+  const b = session.blocks.find((x) => x.id === blockId);
+  if (!b || !(minutes >= 0)) return false;
+  const before = blockTotalMs(b);
+  const target = Math.round(minutes * 60000);
+  if (target === before) return false;
+  if (b.originalMs == null) b.originalMs = before;
+  if (target > before) {
+    b.workMs = (b.workMs || 0) + (target - before); // adding time back goes on the work time
+  } else {
+    let cut = before - target;
+    for (const f of ['overspillMs', 'workMs', 'carryMs', 'reflectMs']) {
+      const take = Math.min(cut, b[f] || 0);
+      if (take) b[f] -= take;
+      cut -= take;
+    }
+  }
+  b.overspilled = (b.overspillMs || 0) > 0;
+  session.editedAt = new Date().toISOString();
+  return true;
+}
